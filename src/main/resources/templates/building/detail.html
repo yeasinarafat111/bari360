@@ -1,32 +1,40 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments/layout :: head('Building')}"></head>
-<body class="bg-light">
-<nav th:replace="~{fragments/layout :: navbar}"></nav>
-<main class="container py-4" style="max-width:720px">
-    <div class="card shadow-sm mb-3"><div class="card-body">
-        <h1 class="h4" th:text="${building.name}">Name</h1>
-        <p class="mb-1 text-muted" th:text="${building.addressNote}"></p>
-        <div>Bari Code: <span class="fs-3 fw-bold font-monospace text-primary" th:text="${building.bariCode}"></span></div>
-        <div class="small text-muted">Pin: <span th:text="${building.lat} + ', ' + ${building.lng}"></span></div>
-    </div></div>
+<body class="b-body">
+<th:block th:replace="~{fragments/layout :: navbar('building')}"></th:block>
+<main class="b-page">
+    <h1 class="b-page-title" th:text="${building.name}">Name</h1>
+    <div class="b-facts">
+        <span th:if="${building.addressNote != null and !#strings.isEmpty(building.addressNote)}"><i class="bi bi-signpost-2"></i><span th:text="${building.addressNote}"></span></span>
+        <span><i class="bi bi-geo-alt"></i>Pin at <span th:text="${building.lat} + ', ' + ${building.lng}"></span></span>
+    </div>
+    <div class="mb-4"><th:block th:replace="~{fragments/layout :: baricode(${building.bariCode}, true, false)}"></th:block></div>
 
-    <h2 class="h5">Flats</h2>
-    <ul class="list-group mb-3">
-        <li class="list-group-item text-muted" th:if="${#lists.isEmpty(flats)}">No flats yet.</li>
-        <li class="list-group-item d-flex justify-content-between" th:each="f : ${flats}">
-            <span th:text="${f.label}">A1</span>
-            <span>BDT <span th:text="${#numbers.formatDecimal(f.monthlyRent, 0, 'COMMA', 0, 'POINT')}">0</span>/month</span>
+    <h2 class="b-section-title">Flats</h2>
+    <div class="b-card" th:if="${#lists.isEmpty(flats)}">
+        <div class="b-empty">
+            <div class="b-empty__icon"><i class="bi bi-door-open"></i></div>
+            <strong>No flats yet</strong>
+            <p>Add your first flat below.</p>
+        </div>
+    </div>
+    <ul class="b-flats" th:unless="${#lists.isEmpty(flats)}">
+        <li th:each="f : ${flats}">
+            <span class="b-flat__label" th:text="${f.label}">A1</span>
+            <span class="b-flat__rent">BDT <span th:text="${#numbers.formatDecimal(f.monthlyRent, 0, 'COMMA', 0, 'POINT')}">0</span><small>/month</small></span>
         </li>
     </ul>
 
-    <form method="post" th:action="@{/building/{id}/flats(id=${building.id})}" class="card card-body shadow-sm">
-        <h3 class="h6">Add flat</h3>
-        <div class="row g-2">
-            <div class="col-6"><input class="form-control" name="label" placeholder="Label (e.g. 3B)" maxlength="30" required></div>
-            <div class="col-6"><input class="form-control" name="monthlyRent" type="number" min="0" step="1" placeholder="Monthly rent (BDT)" required></div>
+    <form method="post" th:action="@{/building/{id}/flats(id=${building.id})}" class="b-card mt-4">
+        <h3>Add a flat</h3>
+        <div class="row g-3">
+            <div class="col-12 col-sm-5"><label class="form-label" for="label">Flat</label>
+                <input class="form-control" id="label" name="label" placeholder="e.g. 3B" maxlength="30" required></div>
+            <div class="col-12 col-sm-7"><label class="form-label" for="monthlyRent">Monthly rent (BDT)</label>
+                <input class="form-control" id="monthlyRent" name="monthlyRent" type="number" inputmode="numeric" min="0" step="1" required></div>
         </div>
-        <button class="btn btn-primary mt-3">Add flat</button>
+        <button class="btn btn-primary mt-4 w-100"><i class="bi bi-plus-lg"></i>Add flat</button>
     </form>
 </main>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>

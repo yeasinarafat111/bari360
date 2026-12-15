@@ -1,9 +1,27 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments/layout :: head('Technicians')}"></head>
-<body class="bg-light">
-<nav th:replace="~{fragments/layout :: navbar}"></nav>
-<main class="container py-4"><h1 class="h4">Technicians</h1><p class="text-muted">Coming soon.</p></main>
+<body class="b-body">
+<th:block th:replace="~{fragments/layout :: navbar('technicians')}"></th:block>
+<main class="b-page">
+    <h1 class="b-page-title">Technicians</h1>
+    <div class="b-card">
+        <div class="b-empty">
+            <div class="b-empty__icon"><i class="bi bi-person-badge"></i></div>
+            <strong>No technicians listed yet</strong>
+            <p>Verified technicians will appear here. You will be able to book one for your building.</p>
+        </div>
+    </div>
+    <h2 class="b-section-title">Trades coming first</h2>
+    <div class="b-trades">
+        <div class="b-trade"><i class="bi bi-droplet"></i>Plumber</div>
+        <div class="b-trade"><i class="bi bi-lightning-charge"></i>Electrician</div>
+        <div class="b-trade"><i class="bi bi-snow"></i>AC repair</div>
+        <div class="b-trade"><i class="bi bi-building-up"></i>Lift</div>
+        <div class="b-trade"><i class="bi bi-camera-video"></i>CCTV</div>
+        <div class="b-trade"><i class="bi bi-sun"></i>Solar</div>
+    </div>
+</main>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>
