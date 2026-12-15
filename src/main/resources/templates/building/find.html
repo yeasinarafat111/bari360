@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Find Address')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4" style="max-width:720px">
+    <h1 class="h4 mb-3">Find an address</h1>
+    <form method="get" action="/find" class="input-group mb-3">
+        <input class="form-control" name="code" th:value="${code}" inputmode="numeric" pattern="\d{8}"
+               maxlength="8" placeholder="8-digit Bari Code" required>
+        <button class="btn btn-primary">Find</button>
+    </form>
+    <div class="alert alert-warning" th:if="${error}" th:text="${error}"></div>
+    <div th:if="${name}">
+        <h2 class="h5" th:text="${name}">Name</h2>
+        <div id="map" style="height:320px" class="rounded border mb-3"></div>
+        <a class="btn btn-success" target="_blank" rel="noopener"
+           th:href="'https://www.google.com/maps/dir/?api=1&destination=' + ${lat} + ',' + ${lng}">Open in Google Maps</a>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:if="${name}" th:inline="javascript">
+const lat = /*[[${lat}]]*/ 0, lng = /*[[${lng}]]*/ 0, name = /*[[${name}]]*/ '';
+const map = L.map('map').setView([lat, lng], 17);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap'}).addTo(map);
+L.marker([lat, lng]).addTo(map).bindPopup(name).openPopup();
+</script>
+</body>
+</html>

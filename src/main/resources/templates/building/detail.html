@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Building')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4" style="max-width:720px">
+    <div class="card shadow-sm mb-3"><div class="card-body">
+        <h1 class="h4" th:text="${building.name}">Name</h1>
+        <p class="mb-1 text-muted" th:text="${building.addressNote}"></p>
+        <div>Bari Code: <span class="fs-3 fw-bold font-monospace text-primary" th:text="${building.bariCode}"></span></div>
+        <div class="small text-muted">Pin: <span th:text="${building.lat} + ', ' + ${building.lng}"></span></div>
+    </div></div>
+
+    <h2 class="h5">Flats</h2>
+    <ul class="list-group mb-3">
+        <li class="list-group-item text-muted" th:if="${#lists.isEmpty(flats)}">No flats yet.</li>
+        <li class="list-group-item d-flex justify-content-between" th:each="f : ${flats}">
+            <span th:text="${f.label}">A1</span>
+            <span>BDT <span th:text="${#numbers.formatDecimal(f.monthlyRent, 0, 'COMMA', 0, 'POINT')}">0</span>/month</span>
+        </li>
+    </ul>
+
+    <form method="post" th:action="@{/building/{id}/flats(id=${building.id})}" class="card card-body shadow-sm">
+        <h3 class="h6">Add flat</h3>
+        <div class="row g-2">
+            <div class="col-6"><input class="form-control" name="label" placeholder="Label (e.g. 3B)" maxlength="30" required></div>
+            <div class="col-6"><input class="form-control" name="monthlyRent" type="number" min="0" step="1" placeholder="Monthly rent (BDT)" required></div>
+        </div>
+        <button class="btn btn-primary mt-3">Add flat</button>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
