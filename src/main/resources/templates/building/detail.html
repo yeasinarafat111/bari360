@@ -41,16 +41,18 @@
                         <td><strong th:text="${r.tenantName}">Name</strong></td>
                         <td class="flat" data-label="Flat" th:text="${r.flatLabel}">A1</td>
                         <td class="num rent" data-label="Rent">BDT <span th:text="${#numbers.formatDecimal(r.amount, 0, 'COMMA', 0, 'POINT')}">0</span></td>
-                        <td class="num">
-                            <th:block th:if="${r.paid}"><th:block th:replace="~{fragments/badge :: status('success', 'Paid', 'patch-check')}"></th:block></th:block>
-                            <th:block th:unless="${r.paid}">
-                                <form method="post" th:action="@{/rent/{id}/paid(id=${r.recordId})}" class="d-inline">
-                                    <button class="btn btn-outline-primary btn-sm"><i class="bi bi-check2-circle"></i>Mark paid</button>
-                                </form>
-                                <form method="post" th:action="@{/rent/remind/{id}(id=${r.tenancyId})}" class="d-inline">
-                                    <button class="btn btn-outline-primary btn-sm"><i class="bi bi-bell"></i>Send reminder</button>
-                                </form>
-                            </th:block>
+                        <td class="b-actions-cell">
+                            <div class="b-actions">
+                                <th:block th:if="${r.paid}"><th:block th:replace="~{fragments/badge :: status('success', 'Paid', 'patch-check')}"></th:block></th:block>
+                                <th:block th:unless="${r.paid}">
+                                    <form method="post" th:action="@{/rent/{id}/paid(id=${r.recordId})}">
+                                        <button class="btn btn-outline-primary btn-sm"><i class="bi bi-check2-circle"></i>Mark paid</button>
+                                    </form>
+                                    <form method="post" th:action="@{/rent/remind/{id}(id=${r.tenancyId})}">
+                                        <button class="btn btn-outline-primary btn-sm"><i class="bi bi-bell"></i>Send reminder</button>
+                                    </form>
+                                </th:block>
+                            </div>
                         </td>
                     </tr>
                     </tbody>

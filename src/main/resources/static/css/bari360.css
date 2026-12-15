@@ -219,6 +219,9 @@ textarea.form-control { min-height: 0; }
 .b-table tr:last-child td { border-bottom: 0; }
 .b-table .num { text-align: right; white-space: nowrap; }
 .b-table .flat { font-family: var(--font-heading); font-weight: 700; color: var(--sky-900); }
+/* row actions: buttons wrap inside the cell instead of overflowing the card */
+.b-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+@media (min-width: 576px) { .b-actions { justify-content: flex-end; } }
 .b-table .rent { font-family: var(--font-heading); font-weight: 700; }
 .b-table small { color: var(--text-muted); font-family: var(--font-body); font-weight: 400; }
 
