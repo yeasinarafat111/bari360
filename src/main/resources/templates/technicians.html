@@ -23,7 +23,7 @@
                     </select>
                 </th:block>
             </div>
-            <div class="col-12 col-sm-2 d-flex align-items-end"><button class="btn btn-primary w-100">Filter</button></div>
+            <div class="col-12 col-sm-2 d-flex align-items-end"><button class="btn btn-primary w-100"><i class="bi bi-funnel"></i>Filter</button></div>
         </div>
     </form>
     <div class="b-card" th:if="${#lists.isEmpty(technicians)}">
@@ -38,7 +38,7 @@
                 <th:block th:if="${t.verified}"><th:block th:replace="~{fragments/badge :: status('success', 'Verified', 'patch-check')}"></th:block></th:block>
                 <th:block th:if="${t.demo}"><th:block th:replace="~{fragments/badge :: status('info', 'Demo', null)}"></th:block></th:block>
             </span>
-            <a class="btn btn-outline-primary btn-sm" th:href="@{/technicians/{id}/book(id=${t.id})}">Book</a>
+            <a class="btn btn-outline-primary btn-sm" th:href="@{/technicians/{id}/book(id=${t.id})}"><i class="bi bi-calendar-plus"></i>Book</a>
         </div>
     </div>
 </main>

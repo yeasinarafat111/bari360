@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments/layout :: head('Tenant requests')}"></head>
 <body class="b-body b-app">
-<th:block th:replace="~{fragments/layout :: navbar('building')}"></th:block>
+<th:block th:replace="~{fragments/layout :: navbar('requests')}"></th:block>
 <main class="b-page">
     <th:block th:replace="~{fragments/page-header :: header('Tenant requests', 'Approve or reject people who want to rent your flats.', null)}"></th:block>
     <section class="b-stats" aria-label="Summary">
@@ -20,15 +20,15 @@
                 <td><strong th:text="${r.tenantName}">Name</strong><br><small th:text="${r.tenantPhone} + ' · ' + ${r.requestedOn}">phone</small></td>
                 <td class="flat" data-label="Flat"><span th:text="${r.flatLabel}">A1</span><br><small th:text="${r.buildingName}">Building</small></td>
                 <td data-label="Status"><th:block th:replace="~{fragments/status :: tenancy(${r.status})}"></th:block></td>
-                <td class="num">
-                    <th:block th:if="${r.pending}">
-                        <form method="post" th:action="@{/tenancy/{id}/approve(id=${r.id})}" class="d-inline" onsubmit="return confirm('Approve this tenant?')">
-                            <button class="btn btn-primary btn-sm">Approve</button>
+                <td class="b-actions-cell">
+                    <div class="b-actions" th:if="${r.pending}">
+                        <form method="post" th:action="@{/tenancy/{id}/approve(id=${r.id})}" onsubmit="return confirm('Approve this tenant?')">
+                            <button class="btn btn-outline-primary btn-sm"><i class="bi bi-check-lg"></i>Approve</button>
                         </form>
-                        <form method="post" th:action="@{/tenancy/{id}/reject(id=${r.id})}" class="d-inline" onsubmit="return confirm('Reject this request?')">
-                            <button class="btn btn-outline-primary btn-sm">Reject</button>
+                        <form method="post" th:action="@{/tenancy/{id}/reject(id=${r.id})}" onsubmit="return confirm('Reject this request?')">
+                            <button class="btn btn-outline-primary btn-sm"><i class="bi bi-x-lg"></i>Reject</button>
                         </form>
-                    </th:block>
+                    </div>
                 </td>
             </tr>
             </tbody>

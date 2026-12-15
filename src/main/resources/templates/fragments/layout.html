@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="">
     <title th:text="${title} + ' - Bari360'">Bari360</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/icons/icon.svg}">
+    <link rel="apple-touch-icon" th:href="@{/icons/icon-192.png}">
+    <link rel="manifest" th:href="@{/manifest.webmanifest}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
@@ -24,7 +27,10 @@
             </a>
             <nav class="b-topnav" aria-label="Main">
                 <a href="/" th:classappend="${active == 'home'} ? 'is-active'">Home</a>
-                <a href="/building" th:classappend="${active == 'building'} ? 'is-active'">My building</a>
+                <a th:if="${me != null and me.role().name() == 'TENANT'}" href="/me" th:classappend="${active == 'building'} ? 'is-active'">My home</a>
+                <a th:if="${me != null and me.role().name() == 'TECHNICIAN'}" href="/jobs" th:classappend="${active == 'jobs'} ? 'is-active'">My jobs</a>
+                <a th:if="${me == null or me.role().name() == 'LANDLORD'}" href="/building" th:classappend="${active == 'building'} ? 'is-active'">My building</a>
+                <a th:if="${me != null and me.role().name() == 'LANDLORD'}" href="/tenancy/requests" th:classappend="${active == 'requests'} ? 'is-active'">Requests</a>
                 <a href="/find" th:classappend="${active == 'find'} ? 'is-active'">Find</a>
                 <a href="/technicians" th:classappend="${active == 'technicians'} ? 'is-active'">Technicians</a>
             </nav>
@@ -38,8 +44,13 @@
     </header>
     <aside class="b-sidebar">
         <a class="b-brand" href="/" aria-label="Bari360 home"><span class="b-brand__mark"><i class="bi bi-house-door-fill"></i></span>Bari360</a>
-        <nav aria-label="Landlord">
-            <a href="/building" th:classappend="${active == 'building'} ? 'is-active'"><i class="bi bi-buildings"></i>My building</a>
+        <nav aria-label="App">
+            <a th:if="${me == null or me.role().name() == 'LANDLORD'}" href="/building" th:classappend="${active == 'building'} ? 'is-active'"><i class="bi bi-buildings"></i>My building</a>
+            <a th:if="${me != null and me.role().name() == 'LANDLORD'}" href="/tenancy/requests" th:classappend="${active == 'requests'} ? 'is-active'"><i class="bi bi-inbox"></i>Tenant requests</a>
+            <a th:if="${me != null and me.role().name() == 'TENANT'}" href="/me" th:classappend="${active == 'building'} ? 'is-active'"><i class="bi bi-house-heart"></i>My home</a>
+            <a th:if="${me != null and me.role().name() == 'TENANT'}" href="/tenancy/find" th:classappend="${active == 'requests'} ? 'is-active'"><i class="bi bi-building-add"></i>Find my building</a>
+            <a th:if="${me != null}" href="/jobs" th:classappend="${active == 'jobs'} ? 'is-active'"><i class="bi bi-briefcase"></i>Jobs</a>
+            <a th:if="${me != null and me.role().name() == 'LANDLORD'}" href="/plan" th:classappend="${active == 'plan'} ? 'is-active'"><i class="bi bi-credit-card"></i>Plan</a>
             <a href="/find" th:classappend="${active == 'find'} ? 'is-active'"><i class="bi bi-search"></i>Find an address</a>
             <a href="/technicians" th:classappend="${active == 'technicians'} ? 'is-active'"><i class="bi bi-tools"></i>Technicians</a>
             <a href="/" th:classappend="${active == 'home'} ? 'is-active'"><i class="bi bi-house-door"></i>Home</a>
@@ -54,7 +65,9 @@
     <nav class="b-bottomnav" aria-label="Main">
         <ul class="b-bottomnav__list">
             <li><a href="/" th:classappend="${active == 'home'} ? 'is-active'" th:attr="aria-current=${active == 'home'} ? 'page'"><i class="bi bi-house-door"></i>Home</a></li>
-            <li><a href="/building" th:classappend="${active == 'building'} ? 'is-active'" th:attr="aria-current=${active == 'building'} ? 'page'"><i class="bi bi-buildings"></i>My building</a></li>
+            <li th:if="${me != null and me.role().name() == 'TENANT'}"><a href="/me" th:classappend="${active == 'building'} ? 'is-active'" th:attr="aria-current=${active == 'building'} ? 'page'"><i class="bi bi-house-heart"></i>My home</a></li>
+            <li th:if="${me != null and me.role().name() == 'TECHNICIAN'}"><a href="/jobs" th:classappend="${active == 'jobs'} ? 'is-active'" th:attr="aria-current=${active == 'jobs'} ? 'page'"><i class="bi bi-briefcase"></i>Jobs</a></li>
+            <li th:if="${me == null or me.role().name() == 'LANDLORD'}"><a href="/building" th:classappend="${active == 'building'} ? 'is-active'" th:attr="aria-current=${active == 'building'} ? 'page'"><i class="bi bi-buildings"></i>My building</a></li>
             <li><a href="/find" th:classappend="${active == 'find'} ? 'is-active'" th:attr="aria-current=${active == 'find'} ? 'page'"><i class="bi bi-search"></i>Find</a></li>
             <li><a href="/technicians" th:classappend="${active == 'technicians'} ? 'is-active'" th:attr="aria-current=${active == 'technicians'} ? 'page'"><i class="bi bi-tools"></i>Technicians</a></li>
             <li th:if="${me == null}"><a href="/login" th:classappend="${active == 'account'} ? 'is-active'"><i class="bi bi-person-circle"></i>Account</a></li>

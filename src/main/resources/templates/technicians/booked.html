@@ -11,7 +11,7 @@
             <p th:text="${technician.name} + ' will see your request.'">Name will see your request.</p>
         </div>
         <p class="text-muted" th:text="${description}">Description</p>
-        <a class="btn btn-primary w-100" href="/jobs">See my jobs</a>
+        <a class="btn btn-primary w-100" href="/jobs"><i class="bi bi-briefcase"></i>See my jobs</a>
     </div>
 </main>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>

@@ -14,6 +14,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class BuildingController {
@@ -85,7 +86,7 @@ public class BuildingController {
 
     @PostMapping("/building/{id}/flats")
     public String addFlat(@PathVariable Long id, @RequestParam String label, @RequestParam BigDecimal monthlyRent,
-                          HttpSession s) {
+                          HttpSession s, RedirectAttributes flash) {
         var u = landlord(s);
         if (u.isEmpty()) return "redirect:/login";
         owned(id, u.get());
@@ -95,6 +96,9 @@ public class BuildingController {
             f.setLabel(label.trim());
             f.setMonthlyRent(monthlyRent);
             flats.save(f);
+            flash.addFlashAttribute("toastOk", "Flat " + f.getLabel() + " added.");
+        } else {
+            flash.addFlashAttribute("toastError", "Enter a flat label and valid monthly rent.");
         }
         return "redirect:/building/" + id;
     }
