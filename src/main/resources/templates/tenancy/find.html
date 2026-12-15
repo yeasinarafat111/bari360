@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments/layout :: head('Find your building')}"></head>
 <body class="b-body b-app">
-<th:block th:replace="~{fragments/layout :: navbar('find')}"></th:block>
+<th:block th:replace="~{fragments/layout :: navbar('requests')}"></th:block>
 <main class="b-page b-page--mid">
     <th:block th:replace="~{fragments/page-header :: header('Find your building', 'Search by Bari Code, or the landlord phone or email.', null)}"></th:block>
     <form method="get" action="/tenancy/find" class="b-card">
@@ -28,11 +28,11 @@
             <tbody>
             <tr th:each="f : ${m.flats}">
                 <td class="flat" th:text="${f.label}">A1</td>
-                <td class="num rent">BDT <span th:text="${#numbers.formatDecimal(f.rent, 0, 'COMMA', 0, 'POINT')}">0</span><small>/month</small></td>
+                <td class="num rent" data-label="Rent">BDT <span th:text="${#numbers.formatDecimal(f.rent, 0, 'COMMA', 0, 'POINT')}">0</span><small>/month</small></td>
                 <td class="num">
                     <form th:if="${f.available}" method="post" action="/tenancy/request" class="m-0">
                         <input type="hidden" name="flatId" th:value="${f.id}">
-                        <button class="btn btn-outline-primary btn-sm">Request this flat</button>
+                        <button class="btn btn-outline-primary btn-sm"><i class="bi bi-send"></i>Request this flat</button>
                     </form>
                     <th:block th:unless="${f.available}"><th:block th:replace="~{fragments/badge :: status('pending', 'Not available', null)}"></th:block></th:block>
                 </td>

@@ -2,11 +2,12 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments/layout :: head('Jobs')}"></head>
 <body class="b-body b-app">
-<th:block th:replace="~{fragments/layout :: navbar('technicians')}"></th:block>
+<th:block th:replace="~{fragments/layout :: navbar('jobs')}"></th:block>
 <main class="b-page">
     <th:block th:replace="~{fragments/page-header :: header('Jobs', ${asTechnician} ? 'Work customers asked you to do.' : 'Technicians you booked.', null)}"></th:block>
     <div class="b-card b-card--flush">
-        <th:block th:if="${#lists.isEmpty(jobs)}"><th:block th:replace="~{fragments/empty-state :: empty('tools', 'No jobs yet', 'Booked jobs will show up here.', 'Find a technician', '/technicians')}"></th:block></th:block>
+        <th:block th:if="${#lists.isEmpty(jobs) and asTechnician}"><th:block th:replace="~{fragments/empty-state :: empty('tools', 'No jobs assigned yet', 'Jobs assigned to you will appear here.', null, null)}"></th:block></th:block>
+        <th:block th:if="${#lists.isEmpty(jobs) and !asTechnician}"><th:block th:replace="~{fragments/empty-state :: empty('tools', 'No jobs yet', 'Booked jobs will show up here.', 'Find a technician', '/technicians')}"></th:block></th:block>
         <table class="b-table b-table--stack" th:unless="${#lists.isEmpty(jobs)}">
             <thead><tr><th scope="col" th:text="${asTechnician} ? 'Customer' : 'Technician'">Who</th><th scope="col">Job</th><th scope="col">Status</th></tr></thead>
             <tbody>

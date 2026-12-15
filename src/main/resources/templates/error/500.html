@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Something went wrong')}"></head>
+<body class="b-body">
+<th:block th:replace="~{fragments/layout :: navbar('')}"></th:block>
+<main class="b-page b-page--mid">
+    <div class="b-card">
+        <th:block th:replace="~{fragments/empty-state :: empty('exclamation-triangle', 'Something went wrong', 'Please try again in a moment, or go back home.', 'Go home', '/')}"></th:block>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

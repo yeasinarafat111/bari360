@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments/layout :: head('My home')}"></head>
 <body class="b-body b-app">
-<th:block th:replace="~{fragments/layout :: navbar('home')}"></th:block>
+<th:block th:replace="~{fragments/layout :: navbar('building')}"></th:block>
 <main class="b-page b-page--mid">
     <th:block th:replace="~{fragments/page-header :: header('My home', 'Your building, flat and rent.', null)}"></th:block>
     <div class="b-card" th:if="${home == null}">
