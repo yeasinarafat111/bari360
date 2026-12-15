@@ -4,16 +4,11 @@
 <body class="b-body">
 <th:block th:replace="~{fragments/layout :: navbar('find')}"></th:block>
 <main class="b-page b-find">
-    <div class="b-page-head">
-        <h1 class="b-page-title">Find an address</h1>
-        <p class="b-page-sub justify-content-center">Type the 8-digit Bari Code from the building's sign.</p>
-    </div>
+    <th:block th:with="sub=|Type the 8-digit Bari Code from the building's sign.|">
+        <th:block th:replace="~{fragments/page-header :: header('Find an address', ${sub}, null)}"></th:block>
+    </th:block>
     <form method="get" action="/find">
-        <div class="plate plate--input">
-            <label for="code">Bari Code</label>
-            <input id="code" name="code" th:value="${code}" inputmode="numeric" pattern="\d{8}" maxlength="8"
-                   placeholder="00000000" autocomplete="off" required>
-        </div>
+        <th:block th:replace="~{fragments/bari-code :: finder('Bari Code', ${code})}"></th:block>
         <button class="btn btn-primary w-100 mt-3"><i class="bi bi-search"></i>Find address</button>
     </form>
 
@@ -22,7 +17,7 @@
     <section class="b-result" th:if="${name}">
         <div class="b-card">
             <h2 class="b-result__name" th:text="${name}">Name</h2>
-            <span class="b-badge b-badge--success mb-3"><i class="bi bi-patch-check"></i>Building found</span>
+            <th:block th:replace="~{fragments/badge :: status('success', 'Building found', 'patch-check')}"></th:block>
             <div id="map" class="b-map"></div>
             <div class="b-result__actions">
                 <button type="button" class="btn btn-outline-primary" th:attr="data-copy=${code}"><i class="bi bi-clipboard"></i><span>Copy</span></button>
@@ -34,11 +29,7 @@
     </section>
 
     <div class="b-card mt-4" th:if="${name == null and error == null}">
-        <div class="b-empty">
-            <div class="b-empty__icon"><i class="bi bi-geo-alt"></i></div>
-            <strong>Enter a Bari Code</strong>
-            <p>The building and its map will appear here.</p>
-        </div>
+        <th:block th:replace="~{fragments/empty-state :: empty('geo-alt', 'Enter a Bari Code', 'The building and its map will appear here.', null, null)}"></th:block>
     </div>
 </main>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
