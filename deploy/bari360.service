@@ -1,0 +1,22 @@
+[Unit]
+Description=Bari360
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+User=bari360
+Group=bari360
+WorkingDirectory=/opt/bari360
+Environment=SPRING_PROFILES_ACTIVE=prod
+EnvironmentFile=/etc/bari360/bari360.env
+ExecStart=/usr/bin/java -Xms128m -Xmx384m -jar /opt/bari360/bari360.jar
+Restart=on-failure
+RestartSec=5
+SuccessExitStatus=143
+# the VM has under 1 GB of RAM: keep the JVM small and let systemd stop it cleanly
+TimeoutStopSec=30
+NoNewPrivileges=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
