@@ -30,7 +30,7 @@
                 <thead><tr><th scope="col">Month</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
                 <tbody>
                 <tr th:each="r : ${rents}">
-                    <td th:text="${r.month}">2026-12</td>
+                    <td data-label="Month" th:text="${r.month}">2026-12</td>
                     <td class="num rent" data-label="Amount">BDT <span th:text="${#numbers.formatDecimal(r.amount, 0, 'COMMA', 0, 'POINT')}">0</span></td>
                     <td data-label="Status">
                         <th:block th:if="${r.paid}"><th:block th:replace="~{fragments/badge :: status('success', 'Paid', 'patch-check')}"></th:block></th:block>
