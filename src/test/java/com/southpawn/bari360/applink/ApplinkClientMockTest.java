@@ -29,9 +29,9 @@ class ApplinkClientMockTest {
     void happyPaths() {
         var c = client(BASE);
         assertEquals("S1000", c.sendSms("8801712345678", "hi"));
-        String ref = c.requestOtp("8801712345678");
-        assertNotNull(ref);
-        assertTrue(c.verifyOtp(ref, "123456"));
+        var otp = c.requestOtp("8801712345678");
+        assertTrue(otp.ok());
+        assertTrue(c.verifyOtp(otp.referenceNo(), "123456").ok());
         assertEquals("REGISTERED", c.getSubscriberChargingInfo("8801712345678"));
     }
 
@@ -39,8 +39,8 @@ class ApplinkClientMockTest {
     void failureBodiesAreNotSuccess() {
         var c = client(BASE + "/fail");
         assertNotEquals("S1000", c.sendSms("8801712345678", "hi"));
-        assertNull(c.requestOtp("8801712345678"));
-        assertFalse(c.verifyOtp("1", "1"));
+        assertFalse(c.requestOtp("8801712345678").ok());
+        assertFalse(c.verifyOtp("1", "1").ok());
         assertNull(c.getSubscriberChargingInfo("8801712345678"));
     }
 }

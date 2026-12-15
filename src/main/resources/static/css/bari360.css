@@ -94,7 +94,8 @@ textarea.form-control { min-height: 0; }
 .b-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-4) var(--s-5); margin: 0; border-bottom: 1px solid var(--border); }
 
 /* page header with an action, form-field error (only used when those are passed) */
-.b-page-head--action { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
+.b-page-head--action { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
+.b-page-head__action { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); }
 .b-field__error { display: flex; align-items: center; gap: .4rem; margin-top: .35rem; color: var(--danger); font-size: .9rem; }
 .b-find .b-page-sub { justify-content: center; }
 .b-result .b-badge { margin-bottom: var(--s-4); }
