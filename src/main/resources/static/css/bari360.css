@@ -93,6 +93,12 @@ textarea.form-control { min-height: 0; }
 .b-section-title { font-size: 1.1rem; margin: var(--s-5) 0 var(--s-3); }
 .b-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-4) var(--s-5); margin: 0; border-bottom: 1px solid var(--border); }
 
+/* page header with an action, form-field error (only used when those are passed) */
+.b-page-head--action { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
+.b-field__error { display: flex; align-items: center; gap: .4rem; margin-top: .35rem; color: var(--danger); font-size: .9rem; }
+.b-find .b-page-sub { justify-content: center; }
+.b-result .b-badge { margin-bottom: var(--s-4); }
+
 /* ---------- status badges ---------- */
 .b-badge { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .65rem; border-radius: 999px; font-family: var(--font-heading);
   font-weight: 600; font-size: .8rem; line-height: 1.5; white-space: nowrap; background: var(--info-bg); color: var(--info); }

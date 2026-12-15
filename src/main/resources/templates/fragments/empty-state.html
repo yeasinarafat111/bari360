@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+<!--/* Friendly empty state: icon, one title, one line of help, optional button.
+   Use: ~{fragments/empty-state :: empty('door-open', 'No flats yet', 'Add your first flat below.', null, null)}
+   Last two params are the button label and href; pass null for no button. */-->
+<div th:fragment="empty(icon, title, text, actionLabel, actionHref)" class="b-empty">
+    <div class="b-empty__icon"><i th:class="'bi bi-' + ${icon}"></i></div>
+    <strong th:text="${title}">Nothing here yet</strong>
+    <p th:text="${text}">Help text.</p>
+    <a th:if="${actionLabel != null}" class="btn btn-primary mt-3" th:href="${actionHref}" th:text="${actionLabel}">Action</a>
+</div>
+</body>
+</html>

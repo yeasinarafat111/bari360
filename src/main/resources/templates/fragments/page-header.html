@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+<!--/* Page title with a one-line subtitle and an optional action (a fragment, e.g. a button), or null.
+   Use: ~{fragments/page-header :: header('Technicians', 'Verified help for your building.', null)} */-->
+<div th:fragment="header(title, subtitle, action)" class="b-page-head" th:classappend="${action != null} ? 'b-page-head--action'">
+    <div>
+        <h1 class="b-page-title" th:text="${title}">Title</h1>
+        <p class="b-page-sub" th:if="${subtitle != null}" th:text="${subtitle}">Subtitle</p>
+    </div>
+    <th:block th:if="${action != null}"><th:block th:replace="${action}"></th:block></th:block>
+</div>
+
+<!--/* Same, but the subtitle is markup (icons, several facts). meta is a fragment, e.g. ~{::facts}.
+   Use: ~{fragments/page-header :: headerMeta(${building.name}, ~{::facts}, null)} */-->
+<div th:fragment="headerMeta(title, meta, action)" class="b-page-head" th:classappend="${action != null} ? 'b-page-head--action'">
+    <div>
+        <h1 class="b-page-title" th:text="${title}">Title</h1>
+        <p class="b-page-sub"><th:block th:replace="${meta}"></th:block></p>
+    </div>
+    <th:block th:if="${action != null}"><th:block th:replace="${action}"></th:block></th:block>
+</div>
+</body>
+</html>

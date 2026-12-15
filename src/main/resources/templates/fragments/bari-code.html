@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+<!--/* The Bari Code as a tile, with the code split into two groups of four.
+   Use: ~{fragments/bari-code :: tile(${building.bariCode}, true, false)}
+   actions=true adds Copy and Share buttons. stamp=true plays the entrance animation once. */-->
+<th:block th:fragment="tile(code, actions, stamp)">
+    <div class="plate-wrap">
+        <div class="plate" th:classappend="${stamp} ? 'plate--stamp'" role="group" th:attr="aria-label='Bari Code ' + ${code}">
+            <span class="plate__label">Bari Code</span>
+            <span class="plate__code" aria-hidden="true">
+                <span th:text="${#strings.substring(code, 0, 4)}">1234</span><span th:text="${#strings.substring(code, 4)}">5678</span>
+            </span>
+        </div>
+        <div class="plate-actions" th:if="${actions}">
+            <button type="button" class="btn btn-outline-primary" th:attr="data-copy=${code}"><i class="bi bi-clipboard"></i><span>Copy</span></button>
+            <button type="button" class="btn btn-outline-primary" th:attr="data-share=${code}"><i class="bi bi-share"></i><span>Share</span></button>
+        </div>
+    </div>
+</th:block>
+
+<!--/* The tile as a search box (home and find pages).
+   Use: ~{fragments/bari-code :: finder('Bari Code', ${code})}   (value may be null) */-->
+<div th:fragment="finder(label, value)" class="plate plate--input">
+    <label for="code" th:text="${label}">Bari Code</label>
+    <input id="code" name="code" th:value="${value}" inputmode="numeric" pattern="\d{8}" maxlength="8"
+           placeholder="00000000" autocomplete="off" required>
+</div>
+</body>
+</html>
