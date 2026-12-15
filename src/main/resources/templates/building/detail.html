@@ -19,7 +19,7 @@
         <th:block th:replace="~{fragments/stat-card :: stat('door-open', 'Flats', ${#lists.size(flats)}, null, null)}"></th:block>
         <th:block th:replace="~{fragments/stat-card :: stat('cash-stack', 'Rent per month', ${#numbers.formatDecimal(#aggregates.sum(flats.![monthlyRent]) ?: 0, 0, 'COMMA', 0, 'POINT')}, 'BDT', null)}"></th:block>
         <th:block th:replace="~{fragments/stat-card :: stat('people', 'Tenants', null, null, 'Coming soon')}"></th:block>
-        <th:block th:replace="~{fragments/stat-card :: stat('calendar-check', 'Rent due', null, null, 'Coming soon')}"></th:block>
+        <th:block th:replace="~{fragments/stat-card :: stat('calendar-check', 'Rent due', ${rent.due}, null, null)}"></th:block>
     </section>
 
     <div class="b-split">
@@ -31,6 +31,32 @@
         </div>
 
         <div class="b-split__main b-stack">
+            <div class="b-card b-card--flush">
+                <h2 class="b-card-head">Rent this month <small class="text-muted" th:text="${rent.month}">2026-12</small></h2>
+                <th:block th:if="${#lists.isEmpty(rent.rows)}"><th:block th:replace="~{fragments/empty-state :: empty('cash-stack', 'No tenants yet', 'Rent shows here once you approve a tenant.', 'See requests', '/tenancy/requests')}"></th:block></th:block>
+                <table class="b-table b-table--stack" th:unless="${#lists.isEmpty(rent.rows)}">
+                    <thead><tr><th scope="col">Tenant</th><th scope="col">Flat</th><th scope="col" class="num">Rent</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                    <tbody>
+                    <tr th:each="r : ${rent.rows}">
+                        <td><strong th:text="${r.tenantName}">Name</strong></td>
+                        <td class="flat" data-label="Flat" th:text="${r.flatLabel}">A1</td>
+                        <td class="num rent" data-label="Rent">BDT <span th:text="${#numbers.formatDecimal(r.amount, 0, 'COMMA', 0, 'POINT')}">0</span></td>
+                        <td class="num">
+                            <th:block th:if="${r.paid}"><th:block th:replace="~{fragments/badge :: status('success', 'Paid', 'patch-check')}"></th:block></th:block>
+                            <th:block th:unless="${r.paid}">
+                                <form method="post" th:action="@{/rent/{id}/paid(id=${r.recordId})}" class="d-inline">
+                                    <button class="btn btn-outline-primary btn-sm"><i class="bi bi-check2-circle"></i>Mark paid</button>
+                                </form>
+                                <form method="post" th:action="@{/rent/remind/{id}(id=${r.tenancyId})}" class="d-inline">
+                                    <button class="btn btn-outline-primary btn-sm"><i class="bi bi-bell"></i>Send reminder</button>
+                                </form>
+                            </th:block>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
             <div class="b-card b-card--flush">
                 <h2 class="b-card-head">Flats</h2>
                 <th:block th:if="${#lists.isEmpty(flats)}"><th:block th:replace="~{fragments/empty-state :: empty('door-open', 'No flats yet', 'Add your first flat below.', null, null)}"></th:block></th:block>

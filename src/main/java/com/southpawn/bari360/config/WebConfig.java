@@ -17,6 +17,6 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         // Landlord-only routes. /jobs is shared, so the guard lets non-landlords through.
-        registry.addInterceptor(planGuard).addPathPatterns("/building", "/building/**", "/tenancy/requests", "/jobs");
+        registry.addInterceptor(planGuard).addPathPatterns("/building", "/building/**", "/tenancy/requests", "/rent/**", "/jobs");
     }
 }
