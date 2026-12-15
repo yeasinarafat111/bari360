@@ -1,15 +1,41 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments/layout :: head('Home')}"></head>
-<body class="bg-light">
-<nav th:replace="~{fragments/layout :: navbar}"></nav>
-<main class="container py-4">
-    <h1 class="h3">Bari360</h1>
-    <p class="text-muted">Rental buildings of Dhaka, made simple.</p>
-    <div class="row g-3">
-        <div class="col-12 col-md-4"><a class="btn btn-primary w-100 py-3" href="/building">My Building</a></div>
-        <div class="col-12 col-md-4"><a class="btn btn-outline-primary w-100 py-3" href="/find">Find an address</a></div>
-        <div class="col-12 col-md-4"><a class="btn btn-outline-secondary w-100 py-3" href="/technicians">Technicians</a></div>
+<body class="b-body">
+<th:block th:replace="~{fragments/layout :: navbar('home')}"></th:block>
+<main>
+    <section class="b-hero">
+        <div class="b-hero__inner">
+            <h1>Type eight digits. Find the door.</h1>
+            <p class="lead">Landlords pin their building once. Tenants use its Bari Code to find it, send a request and get approved by SMS.</p>
+            <form method="get" action="/find">
+                <div class="plate plate--input">
+                    <label for="code">Find an address by Bari Code</label>
+                    <input id="code" name="code" inputmode="numeric" pattern="\d{8}" maxlength="8" placeholder="00000000"
+                           autocomplete="off" required>
+                </div>
+                <button class="btn btn-primary b-hero__go"><i class="bi bi-search"></i>Find address</button>
+            </form>
+            <p class="b-hero__or">New here?</p>
+            <div class="b-hero__roles">
+                <a class="btn btn-outline-primary" href="/login?role=landlord"><i class="bi bi-key"></i>I'm a landlord</a>
+                <a class="btn btn-outline-primary" href="/login?role=tenant"><i class="bi bi-house-heart"></i>I'm a tenant</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="b-page">
+        <h2 class="b-section-title b-first-title">How it works</h2>
+        <ol class="b-steps">
+            <li><strong>The landlord pins the building</strong><span>Stand at the gate, tap Use my location, and get an 8-digit Bari Code.</span></li>
+            <li><strong>The tenant sends a request</strong><span>Find the building with its code and ask to join a flat.</span></li>
+            <li><strong>The landlord approves</strong><span>Both of you get an SMS. Rent records and reminders follow.</span></li>
+        </ol>
+        <a class="b-strip mt-4" href="/technicians">
+            <i class="bi bi-tools"></i>
+            <span><strong>Need a plumber or electrician?</strong>See verified technicians for your building.</span>
+        </a>
+        <p class="b-foot">Built by team SouthPawn for AppQuest 2.0.</p>
     </div>
 </main>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>

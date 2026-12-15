@@ -1,23 +1,29 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments/layout :: head('New building')}"></head>
-<body class="bg-light">
-<nav th:replace="~{fragments/layout :: navbar}"></nav>
-<main class="container py-4" style="max-width:640px">
-    <h1 class="h4 mb-3">Register your building</h1>
-    <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
-    <form method="post" action="/building" class="card card-body shadow-sm">
-        <button type="button" id="locBtn" class="btn btn-outline-primary mb-2">Use my location</button>
-        <div id="locMsg" class="form-text mb-2">Or tap the map to place the pin.</div>
-        <div id="map" style="height:300px" class="mb-3 rounded border"></div>
-        <input type="hidden" name="lat" id="lat" required>
-        <input type="hidden" name="lng" id="lng" required>
-        <label class="form-label" for="name">Building name</label>
-        <input class="form-control mb-3" id="name" name="name" maxlength="100" required>
-        <label class="form-label" for="addressNote">Address note</label>
-        <textarea class="form-control mb-3" id="addressNote" name="addressNote" rows="2" maxlength="255"
-                  placeholder="Road, area, landmark"></textarea>
-        <button class="btn btn-primary" id="saveBtn" disabled>Save building</button>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: navbar('building')}"></th:block>
+<main class="b-page b-page--mid">
+    <div class="b-page-head"><h1 class="b-page-title">Register your building</h1><p class="b-page-sub">Pin it once and get your Bari Code.</p></div>
+    <div class="b-notice b-notice--warn" role="alert" th:if="${error}"><i class="bi bi-exclamation-triangle"></i><span th:text="${error}"></span></div>
+    <form method="post" action="/building" class="b-stack">
+        <div class="b-card">
+            <h2>Pin the entrance</h2>
+            <button type="button" id="locBtn" class="btn btn-outline-primary w-100 mb-2"><i class="bi bi-crosshair"></i>Use my location</button>
+            <div id="locMsg" class="form-text mb-3" aria-live="polite">Or tap the map to place the pin.</div>
+            <div id="map" class="b-map b-map--pick"></div>
+            <input type="hidden" name="lat" id="lat" required>
+            <input type="hidden" name="lng" id="lng" required>
+        </div>
+        <div class="b-card">
+            <h2>Name and address</h2>
+            <label class="form-label" for="name">Building name</label>
+            <input class="form-control mb-3" id="name" name="name" maxlength="100" required>
+            <label class="form-label" for="addressNote">Address note</label>
+            <textarea class="form-control" id="addressNote" name="addressNote" rows="2" maxlength="255"
+                      placeholder="Road, area, landmark"></textarea>
+        </div>
+        <button class="btn btn-primary w-100" id="saveBtn" disabled><i class="bi bi-check-lg"></i>Save building</button>
     </form>
 </main>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
