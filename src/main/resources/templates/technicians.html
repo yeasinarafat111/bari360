@@ -5,19 +5,44 @@
 <th:block th:replace="~{fragments/layout :: navbar('technicians')}"></th:block>
 <main class="b-page">
     <th:block th:replace="~{fragments/page-header :: header('Technicians', 'Verified help for your building.', null)}"></th:block>
-    <div class="b-card">
-        <th:block th:replace="~{fragments/empty-state :: empty('person-badge', 'No technicians listed yet', 'Verified technicians will appear here. You will be able to book one for your building.', null, null)}"></th:block>
+    <form method="get" action="/technicians" class="b-card mb-4">
+        <div class="row g-3">
+            <div class="col-12 col-sm-5">
+                <th:block th:replace="~{fragments/form-field :: field('trade', 'Trade', ~{::tradeInput}, null, null)}">
+                    <select th:fragment="tradeInput" class="form-select" id="trade" name="trade">
+                        <option value="">All trades</option>
+                        <option th:each="t : ${trades}" th:value="${t}" th:text="${t}" th:selected="${t == trade}"></option>
+                    </select>
+                </th:block>
+            </div>
+            <div class="col-12 col-sm-5">
+                <th:block th:replace="~{fragments/form-field :: field('area', 'Area', ~{::areaInput}, null, null)}">
+                    <select th:fragment="areaInput" class="form-select" id="area" name="area">
+                        <option value="">All areas</option>
+                        <option th:each="a : ${areas}" th:value="${a}" th:text="${a}" th:selected="${a == area}"></option>
+                    </select>
+                </th:block>
+            </div>
+            <div class="col-12 col-sm-2 d-flex align-items-end"><button class="btn btn-primary w-100">Filter</button></div>
+        </div>
+    </form>
+    <div class="b-card" th:if="${#lists.isEmpty(technicians)}">
+        <th:block th:replace="~{fragments/empty-state :: empty('person-badge', 'No technicians found', 'Try another trade or area.', 'Show all', '/technicians')}"></th:block>
     </div>
-    <h2 class="b-section-title">Trades coming first</h2>
     <div class="b-trades">
-        <div class="b-trade"><i class="bi bi-droplet"></i>Plumber<th:block th:replace="~{fragments/badge :: status('pending', 'Coming soon', null)}"></th:block></div>
-        <div class="b-trade"><i class="bi bi-lightning-charge"></i>Electrician<th:block th:replace="~{fragments/badge :: status('pending', 'Coming soon', null)}"></th:block></div>
-        <div class="b-trade"><i class="bi bi-snow"></i>AC repair<th:block th:replace="~{fragments/badge :: status('pending', 'Coming soon', null)}"></th:block></div>
-        <div class="b-trade"><i class="bi bi-building-up"></i>Lift<th:block th:replace="~{fragments/badge :: status('pending', 'Coming soon', null)}"></th:block></div>
-        <div class="b-trade"><i class="bi bi-camera-video"></i>CCTV<th:block th:replace="~{fragments/badge :: status('pending', 'Coming soon', null)}"></th:block></div>
-        <div class="b-trade"><i class="bi bi-sun"></i>Solar<th:block th:replace="~{fragments/badge :: status('pending', 'Coming soon', null)}"></th:block></div>
+        <div class="b-trade" th:each="t : ${technicians}">
+            <strong th:text="${t.name}">Name</strong>
+            <span th:text="${t.trade} + ' · ' + ${t.area}">Plumber · Mirpur</span>
+            <span><i class="bi bi-star-fill"></i> <span th:text="${#numbers.formatDecimal(t.rating, 1, 1)}">4.5</span></span>
+            <span>
+                <th:block th:if="${t.verified}" th:replace="~{fragments/badge :: status('success', 'Verified', 'patch-check')}"></th:block>
+                <th:block th:if="${t.demo}" th:replace="~{fragments/badge :: status('info', 'Demo', null)}"></th:block>
+            </span>
+            <a class="btn btn-primary btn-sm" th:href="@{/technicians/{id}/book(id=${t.id})}">Book</a>
+        </div>
     </div>
 </main>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
 </body>
 </html>

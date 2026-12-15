@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Tenant requests')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: navbar('building')}"></th:block>
+<main class="b-page">
+    <th:block th:replace="~{fragments/page-header :: header('Tenant requests', 'Approve or reject people who want to rent your flats.', null)}"></th:block>
+    <section class="b-stats" aria-label="Summary">
+        <th:block th:replace="~{fragments/stat-card :: stat('door-open', 'Flats', ${summary.flats}, null, null)}"></th:block>
+        <th:block th:replace="~{fragments/stat-card :: stat('people', 'Tenants', ${summary.tenants}, null, null)}"></th:block>
+        <th:block th:replace="~{fragments/stat-card :: stat('hourglass-split', 'Pending requests', ${summary.pending}, null, null)}"></th:block>
+    </section>
+    <div class="b-card b-card--flush">
+        <h2 class="b-card-head">Requests</h2>
+        <th:block th:if="${#lists.isEmpty(summary.rows)}" th:replace="~{fragments/empty-state :: empty('inbox', 'No requests yet', 'Share your Bari Code so tenants can find you.', 'See my Bari Code', '/building')}"></th:block>
+        <table class="b-table" th:unless="${#lists.isEmpty(summary.rows)}">
+            <thead><tr><th scope="col">Tenant</th><th scope="col">Flat</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${summary.rows}">
+                <td><strong th:text="${r.tenantName}">Name</strong><br><small th:text="${r.tenantPhone} + ' · ' + ${r.requestedOn}">phone</small></td>
+                <td class="flat"><span th:text="${r.flatLabel}">A1</span><br><small th:text="${r.buildingName}">Building</small></td>
+                <td><th:block th:replace="~{fragments/status :: tenancy(${r.status})}"></th:block></td>
+                <td class="num">
+                    <th:block th:if="${r.pending}">
+                        <form method="post" th:action="@{/tenancy/{id}/approve(id=${r.id})}" class="d-inline" onsubmit="return confirm('Approve this tenant?')">
+                            <button class="btn btn-primary btn-sm">Approve</button>
+                        </form>
+                        <form method="post" th:action="@{/tenancy/{id}/reject(id=${r.id})}" class="d-inline" onsubmit="return confirm('Reject this request?')">
+                            <button class="btn btn-outline-primary btn-sm">Reject</button>
+                        </form>
+                    </th:block>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>

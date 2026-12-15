@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Book a technician')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: navbar('technicians')}"></th:block>
+<main class="b-page b-page--mid">
+    <th:block th:replace="~{fragments/page-header :: header('Book ' + ${technician.name}, ${technician.trade} + ' · ' + ${technician.area}, null)}"></th:block>
+    <form method="post" th:action="@{/technicians/{id}/book(id=${technician.id})}" class="b-card">
+        <th:block th:replace="~{fragments/form-field :: field('description', 'What needs fixing?', ~{::descInput}, 'A short description is enough.', ${errors?.get('description')})}">
+            <textarea th:fragment="descInput" class="form-control" id="description" name="description" rows="4" maxlength="1000" th:text="${description}" required></textarea>
+        </th:block>
+        <button class="btn btn-primary w-100 mt-3"><i class="bi bi-calendar-check"></i>Send booking</button>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

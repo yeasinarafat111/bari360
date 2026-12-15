@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Jobs')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: navbar('technicians')}"></th:block>
+<main class="b-page">
+    <th:block th:replace="~{fragments/page-header :: header('Jobs', ${asTechnician} ? 'Work customers asked you to do.' : 'Technicians you booked.', null)}"></th:block>
+    <div class="b-card b-card--flush">
+        <th:block th:if="${#lists.isEmpty(jobs)}" th:replace="~{fragments/empty-state :: empty('tools', 'No jobs yet', 'Booked jobs will show up here.', 'Find a technician', '/technicians')}"></th:block>
+        <table class="b-table" th:unless="${#lists.isEmpty(jobs)}">
+            <thead><tr><th scope="col" th:text="${asTechnician} ? 'Customer' : 'Technician'">Who</th><th scope="col">Job</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+            <tr th:each="j : ${jobs}">
+                <td><strong th:text="${j.counterpart}">Name</strong><br><small th:text="${j.trade}">Trade</small></td>
+                <td th:text="${j.description}">Description</td>
+                <td><th:block th:replace="~{fragments/status :: job(${j.status})}"></th:block></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>
