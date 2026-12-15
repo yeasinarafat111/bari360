@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+<!--/* Status badge. variant: success | pending | danger | info. icon is a Bootstrap Icons name or null.
+   Use: ~{fragments/badge :: status('success', 'Building found', 'patch-check')} */-->
+<span th:fragment="status(variant, text, icon)" class="b-badge"
+      th:classappend="${variant == 'pending'} ? 'b-badge--muted' : 'b-badge--' + ${variant}"><i th:if="${icon != null}" th:class="'bi bi-' + ${icon}"></i>[[${text}]]</span>
+</body>
+</html>

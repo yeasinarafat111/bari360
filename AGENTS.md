@@ -20,6 +20,7 @@ Out of scope for now: real rent payment, utility bills, CCTV/solar sales.
 - PostgreSQL in prod, H2 for local dev (`application-dev.yml`)
 - Leaflet + OpenStreetMap for the map; browser `navigator.geolocation` for the GPS pin
 - Port 8080. Server: Azure VM 172.197.222.180 (Ubuntu 24.04, ~0.8 GB RAM + 2 GB swap)
+- Build and run with JDK 21: JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./mvnw ...
 
 ## Package layout
 ```
@@ -85,3 +86,48 @@ Shared files (pom.xml, entities in common use, application.yml): change only on 
 ## Git
 - Branches: `cc/<task>` for Claude Code, `ag/<task>` for Antigravity. Small PRs, merge to `main` often.
 - Commit after every working step. Pull before starting a task.
+
+## UI rules
+The look is final ("clear sky"). One design system: `src/main/resources/static/css/bari360.css`. Do not restyle pages; compose them from fragments.
+
+### CSS variables (defined once in `:root`; the only colours and fonts allowed)
+| Variable | Purpose |
+|---|---|
+| `--sky-50` | page background, table header, muted badge fill |
+| `--sky-100` | soft fills: active tab/nav, Bari Code tile, icon chips |
+| `--sky-200`, `--sky-300` | focus ring, borders on highlights (tile border) |
+| `--sky-500` | focus outline, hover border |
+| `--sky-700` | primary: buttons, links, active nav, small highlights only |
+| `--sky-800` | primary hover/active, tile label |
+| `--sky-900` | headings, Bari Code digits |
+| `--surface` | cards, top bar, inputs |
+| `--border` | all 1px borders and dividers |
+| `--text`, `--text-muted` | body text, secondary text |
+| `--success-bg` / `--success` | success badge and notice |
+| `--danger-bg` / `--danger` | error badge, notice and field error |
+| `--info-bg` / `--info` | info badge and notice |
+| `--font-heading` (Manrope), `--font-body` (Inter), `--font-code` | headings, body, Bari Code digits |
+| `--radius-card` (12px), `--radius-control` (10px), `--shadow-card` | shape and the one soft card shadow |
+| `--s-1` to `--s-7` | spacing scale |
+
+### Fragments (`templates/fragments/`)
+- `layout :: head('Title')`, `layout :: navbar('home|building|find|technicians|account')`, `layout :: scripts`. Sidebar pages use `<body class="b-body b-app">`.
+- `bari-code :: tile(${code}, true, false)`: Bari Code tile; 2nd arg adds Copy/Share, 3rd plays the entrance once.
+- `bari-code :: finder('Bari Code', ${code})`: the tile as an 8-digit search input (value may be `null`).
+- `badge :: status('success', 'Building found', 'patch-check')`: variants `success`, `pending`, `danger`, `info`; icon may be `null`.
+- `empty-state :: empty('door-open', 'No flats yet', 'Add your first flat below.', null, null)`: icon, title, text, optional button label and href.
+- `page-header :: header('Technicians', 'Verified help.', null)`: title, subtitle, optional action fragment. `headerMeta(title, ~{::facts}, null)` when the subtitle is markup.
+- `stat-card :: stat('door-open', 'Flats', ${n}, null, null)`: icon, label, value, optional unit; or pass a badge text as the last arg instead of a value.
+- `form-field :: field('name', 'Building name', ~{::nameInput}, hint, error)`: label + your `<input th:fragment="nameInput" ...>` + optional hint and error text.
+
+Use a fragment with `<th:block th:replace="~{fragments/badge :: status(...)}"></th:block>`. Do not put `th:if` on the same element as `th:replace` (replace wins); wrap it. A `'` inside a fragment argument breaks parsing; set it with `th:with` first.
+
+### Rules
+- No colour or font hard-coded in templates (no hex, no `style=`, no font names). Add a variable in `bari360.css` instead.
+- Every page uses `fragments/layout.html` (head, navbar, scripts).
+- Tap targets are at least 44px high.
+- One primary button (`btn-primary`) per screen; everything else is `btn-outline-primary`.
+- Buttons and nav items have an icon (Bootstrap Icons) and a text label.
+- Empty lists get a friendly empty state with an icon, one line and, if useful, a button.
+- Error messages are short and say what to do next.
+- Check every page at 375px and at desktop width before committing.

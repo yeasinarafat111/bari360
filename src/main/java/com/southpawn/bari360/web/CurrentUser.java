@@ -23,4 +23,10 @@ public class CurrentUser {
         if (o instanceof SessionUser u) return Optional.of(u);
         return dev ? Optional.of(DEV_LANDLORD) : Optional.empty();
     }
+
+    /** Current user, only if they have one of the given roles. */
+    public Optional<SessionUser> get(HttpSession session, Role... roles) {
+        var allowed = java.util.Set.of(roles);
+        return get(session).filter(u -> allowed.contains(u.role()));
+    }
 }

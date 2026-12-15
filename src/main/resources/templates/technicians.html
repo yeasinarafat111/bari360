@@ -4,25 +4,18 @@
 <body class="b-body">
 <th:block th:replace="~{fragments/layout :: navbar('technicians')}"></th:block>
 <main class="b-page">
-    <div class="b-page-head">
-        <h1 class="b-page-title">Technicians</h1>
-        <p class="b-page-sub">Verified help for your building.</p>
-    </div>
+    <th:block th:replace="~{fragments/page-header :: header('Technicians', 'Verified help for your building.', null)}"></th:block>
     <div class="b-card">
-        <div class="b-empty">
-            <div class="b-empty__icon"><i class="bi bi-person-badge"></i></div>
-            <strong>No technicians listed yet</strong>
-            <p>Verified technicians will appear here. You will be able to book one for your building.</p>
-        </div>
+        <th:block th:replace="~{fragments/empty-state :: empty('person-badge', 'No technicians listed yet', 'Verified technicians will appear here. You will be able to book one for your building.', null, null)}"></th:block>
     </div>
     <h2 class="b-section-title">Trades coming first</h2>
     <div class="b-trades">
-        <div class="b-trade"><i class="bi bi-droplet"></i>Plumber<span class="b-badge b-badge--muted">Coming soon</span></div>
-        <div class="b-trade"><i class="bi bi-lightning-charge"></i>Electrician<span class="b-badge b-badge--muted">Coming soon</span></div>
-        <div class="b-trade"><i class="bi bi-snow"></i>AC repair<span class="b-badge b-badge--muted">Coming soon</span></div>
-        <div class="b-trade"><i class="bi bi-building-up"></i>Lift<span class="b-badge b-badge--muted">Coming soon</span></div>
-        <div class="b-trade"><i class="bi bi-camera-video"></i>CCTV<span class="b-badge b-badge--muted">Coming soon</span></div>
-        <div class="b-trade"><i class="bi bi-sun"></i>Solar<span class="b-badge b-badge--muted">Coming soon</span></div>
+        <div class="b-trade"><i class="bi bi-droplet"></i>Plumber<th:block th:replace="~{fragments/badge :: status('pending', 'Coming soon', null)}"></th:block></div>
+        <div class="b-trade"><i class="bi bi-lightning-charge"></i>Electrician<th:block th:replace="~{fragments/badge :: status('pending', 'Coming soon', null)}"></th:block></div>
+        <div class="b-trade"><i class="bi bi-snow"></i>AC repair<th:block th:replace="~{fragments/badge :: status('pending', 'Coming soon', null)}"></th:block></div>
+        <div class="b-trade"><i class="bi bi-building-up"></i>Lift<th:block th:replace="~{fragments/badge :: status('pending', 'Coming soon', null)}"></th:block></div>
+        <div class="b-trade"><i class="bi bi-camera-video"></i>CCTV<th:block th:replace="~{fragments/badge :: status('pending', 'Coming soon', null)}"></th:block></div>
+        <div class="b-trade"><i class="bi bi-sun"></i>Solar<th:block th:replace="~{fragments/badge :: status('pending', 'Coming soon', null)}"></th:block></div>
     </div>
 </main>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>

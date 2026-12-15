@@ -31,5 +31,10 @@ public class Technician {
     @Column(nullable = false)
     private VerificationStatus verificationStatus = VerificationStatus.PENDING;
 
+    private String area; // e.g. Mirpur, Dhanmondi
+
+    /** True for seeded demo rows, shown with a "Demo" badge. */
+    private boolean demo;
+
     private double rating;
 }

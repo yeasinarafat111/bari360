@@ -9,11 +9,7 @@
             <h1>Type eight digits. Find the door.</h1>
             <p class="lead">Landlords pin their building once. Tenants use its Bari Code to find it, send a request and get approved by SMS.</p>
             <form method="get" action="/find">
-                <div class="plate plate--input">
-                    <label for="code">Find an address by Bari Code</label>
-                    <input id="code" name="code" inputmode="numeric" pattern="\d{8}" maxlength="8" placeholder="00000000"
-                           autocomplete="off" required>
-                </div>
+                <th:block th:replace="~{fragments/bari-code :: finder('Find an address by Bari Code', null)}"></th:block>
                 <button class="btn btn-primary b-hero__go"><i class="bi bi-search"></i>Find address</button>
             </form>
             <p class="b-hero__or">New here?</p>

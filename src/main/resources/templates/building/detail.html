@@ -4,41 +4,24 @@
 <body class="b-body b-app">
 <th:block th:replace="~{fragments/layout :: navbar('building')}"></th:block>
 <main class="b-page">
-    <div class="b-page-head">
-        <h1 class="b-page-title" th:text="${building.name}">Name</h1>
-        <p class="b-page-sub">
+    <th:block th:replace="~{fragments/page-header :: headerMeta(${building.name}, ~{::facts}, null)}">
+        <th:block th:fragment="facts">
             <span th:if="${building.addressNote != null and !#strings.isEmpty(building.addressNote)}"><i class="bi bi-signpost-2"></i><span th:text="${building.addressNote}"></span></span>
             <span><i class="bi bi-geo-alt"></i><span th:text="${building.lat} + ', ' + ${building.lng}"></span></span>
-        </p>
-    </div>
+        </th:block>
+    </th:block>
 
     <section class="b-stats" aria-label="Summary">
-        <div class="b-stat">
-            <span class="b-stat__icon"><i class="bi bi-door-open"></i></span>
-            <span class="b-stat__label">Flats</span>
-            <span class="b-stat__value" th:text="${#lists.size(flats)}">0</span>
-        </div>
-        <div class="b-stat">
-            <span class="b-stat__icon"><i class="bi bi-cash-stack"></i></span>
-            <span class="b-stat__label">Rent per month</span>
-            <span class="b-stat__value"><small>BDT</small> <span th:text="${#numbers.formatDecimal(#aggregates.sum(flats.![monthlyRent]) ?: 0, 0, 'COMMA', 0, 'POINT')}">0</span></span>
-        </div>
-        <div class="b-stat">
-            <span class="b-stat__icon"><i class="bi bi-people"></i></span>
-            <span class="b-stat__label">Tenants</span>
-            <span class="b-badge b-badge--muted">Coming soon</span>
-        </div>
-        <div class="b-stat">
-            <span class="b-stat__icon"><i class="bi bi-calendar-check"></i></span>
-            <span class="b-stat__label">Rent due</span>
-            <span class="b-badge b-badge--muted">Coming soon</span>
-        </div>
+        <th:block th:replace="~{fragments/stat-card :: stat('door-open', 'Flats', ${#lists.size(flats)}, null, null)}"></th:block>
+        <th:block th:replace="~{fragments/stat-card :: stat('cash-stack', 'Rent per month', ${#numbers.formatDecimal(#aggregates.sum(flats.![monthlyRent]) ?: 0, 0, 'COMMA', 0, 'POINT')}, 'BDT', null)}"></th:block>
+        <th:block th:replace="~{fragments/stat-card :: stat('people', 'Tenants', null, null, 'Coming soon')}"></th:block>
+        <th:block th:replace="~{fragments/stat-card :: stat('calendar-check', 'Rent due', null, null, 'Coming soon')}"></th:block>
     </section>
 
     <div class="b-split">
         <div class="b-split__side">
             <div class="b-card b-code-card">
-                <th:block th:replace="~{fragments/layout :: baricode(${building.bariCode}, true, false)}"></th:block>
+                <th:block th:replace="~{fragments/bari-code :: tile(${building.bariCode}, true, false)}"></th:block>
                 <p>Tenants type this code on the Find page to reach your building.</p>
             </div>
         </div>
@@ -46,11 +29,7 @@
         <div class="b-split__main b-stack">
             <div class="b-card b-card--flush">
                 <h2 class="b-card-head">Flats</h2>
-                <div class="b-empty" th:if="${#lists.isEmpty(flats)}">
-                    <div class="b-empty__icon"><i class="bi bi-door-open"></i></div>
-                    <strong>No flats yet</strong>
-                    <p>Add your first flat below.</p>
-                </div>
+                <th:block th:if="${#lists.isEmpty(flats)}"><th:block th:replace="~{fragments/empty-state :: empty('door-open', 'No flats yet', 'Add your first flat below.', null, null)}"></th:block></th:block>
                 <table class="b-table" th:unless="${#lists.isEmpty(flats)}">
                     <thead><tr><th scope="col">Flat</th><th scope="col" class="num">Rent</th></tr></thead>
                     <tbody>
@@ -65,10 +44,16 @@
             <form method="post" th:action="@{/building/{id}/flats(id=${building.id})}" class="b-card">
                 <h3>Add a flat</h3>
                 <div class="row g-3">
-                    <div class="col-12 col-sm-5"><label class="form-label" for="label">Flat</label>
-                        <input class="form-control" id="label" name="label" placeholder="e.g. 3B" maxlength="30" required></div>
-                    <div class="col-12 col-sm-7"><label class="form-label" for="monthlyRent">Monthly rent (BDT)</label>
-                        <input class="form-control" id="monthlyRent" name="monthlyRent" type="number" inputmode="numeric" min="0" step="1" required></div>
+                    <div class="col-12 col-sm-5">
+                        <th:block th:replace="~{fragments/form-field :: field('label', 'Flat', ~{::labelInput}, null, null)}">
+                            <input th:fragment="labelInput" class="form-control" id="label" name="label" placeholder="e.g. 3B" maxlength="30" required>
+                        </th:block>
+                    </div>
+                    <div class="col-12 col-sm-7">
+                        <th:block th:replace="~{fragments/form-field :: field('monthlyRent', 'Monthly rent (BDT)', ~{::rentInput}, null, null)}">
+                            <input th:fragment="rentInput" class="form-control" id="monthlyRent" name="monthlyRent" type="number" inputmode="numeric" min="0" step="1" required>
+                        </th:block>
+                    </div>
                 </div>
                 <button class="btn btn-primary mt-4 w-100"><i class="bi bi-plus-lg"></i>Add flat</button>
             </form>

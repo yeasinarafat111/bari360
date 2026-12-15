@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+<!--/* Form field: label, your own input (passed as a fragment so every attribute stays yours), hint, error.
+   Mark the input with th:fragment="nameInput" and pass ~{::nameInput}. hint and error may be null.
+   Use: <th:block th:replace="~{fragments/form-field :: field('name', 'Building name', ~{::nameInput}, null, null)}">
+          <input th:fragment="nameInput" class="form-control" id="name" name="name" required>
+        </th:block> */-->
+<div th:fragment="field(id, label, input, hint, error)" class="b-field">
+    <label class="form-label" th:for="${id}" th:text="${label}">Label</label>
+    <th:block th:replace="${input}"></th:block>
+    <div class="form-text" th:if="${hint != null}" th:text="${hint}">Hint</div>
+    <div class="b-field__error" role="alert" th:if="${error != null}"><i class="bi bi-exclamation-circle"></i><span th:text="${error}">Error</span></div>
+</div>
+</body>
+</html>

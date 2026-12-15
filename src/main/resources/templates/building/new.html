@@ -4,7 +4,7 @@
 <body class="b-body b-app">
 <th:block th:replace="~{fragments/layout :: navbar('building')}"></th:block>
 <main class="b-page b-page--mid">
-    <div class="b-page-head"><h1 class="b-page-title">Register your building</h1><p class="b-page-sub">Pin it once and get your Bari Code.</p></div>
+    <th:block th:replace="~{fragments/page-header :: header('Register your building', 'Pin it once and get your Bari Code.', null)}"></th:block>
     <div class="b-notice b-notice--warn" role="alert" th:if="${error}"><i class="bi bi-exclamation-triangle"></i><span th:text="${error}"></span></div>
     <form method="post" action="/building" class="b-stack">
         <div class="b-card">
@@ -17,11 +17,13 @@
         </div>
         <div class="b-card">
             <h2>Name and address</h2>
-            <label class="form-label" for="name">Building name</label>
-            <input class="form-control mb-3" id="name" name="name" maxlength="100" required>
-            <label class="form-label" for="addressNote">Address note</label>
-            <textarea class="form-control" id="addressNote" name="addressNote" rows="2" maxlength="255"
-                      placeholder="Road, area, landmark"></textarea>
+            <th:block th:replace="~{fragments/form-field :: field('name', 'Building name', ~{::nameInput}, null, null)}">
+                <input th:fragment="nameInput" class="form-control mb-3" id="name" name="name" maxlength="100" required>
+            </th:block>
+            <th:block th:replace="~{fragments/form-field :: field('addressNote', 'Address note', ~{::noteInput}, null, null)}">
+                <textarea th:fragment="noteInput" class="form-control" id="addressNote" name="addressNote" rows="2" maxlength="255"
+                          placeholder="Road, area, landmark"></textarea>
+            </th:block>
         </div>
         <button class="btn btn-primary w-100" id="saveBtn" disabled><i class="bi bi-check-lg"></i>Save building</button>
     </form>

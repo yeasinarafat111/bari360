@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+<!--/* Summary card: icon, label, then either a value (with optional small unit) or a status badge text.
+   Use: ~{fragments/stat-card :: stat('door-open', 'Flats', ${#lists.size(flats)}, null, null)}
+        ~{fragments/stat-card :: stat('people', 'Tenants', null, null, 'Coming soon')} */-->
+<div th:fragment="stat(icon, label, value, unit, badge)" class="b-stat">
+    <span class="b-stat__icon"><i th:class="'bi bi-' + ${icon}"></i></span>
+    <span class="b-stat__label" th:text="${label}">Label</span>
+    <span class="b-stat__value" th:if="${value != null}"><small th:if="${unit != null}" th:text="${unit}">BDT</small> <span th:text="${value}">0</span></span>
+    <th:block th:if="${badge != null}"><th:block th:replace="~{fragments/badge :: status('pending', ${badge}, null)}"></th:block></th:block>
+</div>
+</body>
+</html>

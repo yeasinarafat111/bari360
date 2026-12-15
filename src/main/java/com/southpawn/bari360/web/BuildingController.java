@@ -114,9 +114,4 @@ public class BuildingController {
         }
         return "building/find";
     }
-
-    @GetMapping("/technicians")
-    public String technicians() {
-        return "technicians";
-    }
 }

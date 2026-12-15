@@ -4,13 +4,14 @@
 <body class="b-body">
 <th:block th:replace="~{fragments/layout :: navbar('account')}"></th:block>
 <main class="b-page b-page--narrow">
-    <div class="b-page-head"><h1 class="b-page-title">Sign in</h1><p class="b-page-sub">We text you a 6-digit code.</p></div>
+    <th:block th:replace="~{fragments/page-header :: header('Sign in', 'We text you a 6-digit code.', null)}"></th:block>
     <div class="b-card">
         <div id="msg" class="d-none" role="status" aria-live="polite"></div>
 
         <form id="phoneForm">
-            <label class="form-label" for="phone">Mobile number</label>
-            <input class="form-control mb-4" id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" required>
+            <th:block th:replace="~{fragments/form-field :: field('phone', 'Mobile number', ~{::phoneInput}, null, null)}">
+                <input th:fragment="phoneInput" class="form-control mb-4" id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" required>
+            </th:block>
             <fieldset class="mb-4">
                 <legend class="form-label fs-6">I am a</legend>
                 <div class="b-seg">
@@ -25,8 +26,9 @@
         </form>
 
         <form id="codeForm" class="d-none">
-            <label class="form-label" for="code">6-digit code from the SMS</label>
-            <input class="form-control b-code-input mb-4" id="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
+            <th:block th:replace="~{fragments/form-field :: field('code', '6-digit code from the SMS', ~{::codeInput}, null, null)}">
+                <input th:fragment="codeInput" class="form-control b-code-input mb-4" id="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
+            </th:block>
             <button class="btn btn-primary w-100 mb-2"><i class="bi bi-box-arrow-in-right"></i>Sign in</button>
             <button type="button" class="btn btn-link w-100" id="backBtn">Use a different number</button>
         </form>
