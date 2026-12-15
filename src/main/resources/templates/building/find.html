@@ -6,7 +6,7 @@
 <main class="b-page b-find">
     <div class="b-page-head">
         <h1 class="b-page-title">Find an address</h1>
-        <p class="b-page-sub justify-content-center">Type the 8-digit Bari Code from the building's plate.</p>
+        <p class="b-page-sub justify-content-center">Type the 8-digit Bari Code from the building's sign.</p>
     </div>
     <form method="get" action="/find">
         <div class="plate plate--input">
@@ -25,9 +25,9 @@
             <span class="b-badge b-badge--success mb-3"><i class="bi bi-patch-check"></i>Building found</span>
             <div id="map" class="b-map"></div>
             <div class="b-result__actions">
-                <button type="button" class="btn btn-accent" th:attr="data-copy=${code}"><i class="bi bi-clipboard"></i><span>Copy code</span></button>
-                <button type="button" class="btn btn-accent" th:attr="data-share=${code}"><i class="bi bi-share"></i><span>Share</span></button>
-                <a class="btn btn-primary" target="_blank" rel="noopener"
+                <button type="button" class="btn btn-outline-primary" th:attr="data-copy=${code}"><i class="bi bi-clipboard"></i><span>Copy</span></button>
+                <button type="button" class="btn btn-outline-primary" th:attr="data-share=${code}"><i class="bi bi-share"></i><span>Share</span></button>
+                <a class="btn btn-outline-primary" target="_blank" rel="noopener"
                    th:href="'https://www.google.com/maps/dir/?api=1&destination=' + ${lat} + ',' + ${lng}"><i class="bi bi-sign-turn-right"></i>Directions</a>
             </div>
         </div>
