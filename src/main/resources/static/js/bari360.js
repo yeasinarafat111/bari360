@@ -1,7 +1,8 @@
 // Browser chrome colour comes from the design system, not from a literal.
 (function () {
   const m = document.querySelector('meta[name=theme-color]');
-  if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+  if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--sky-700').trim();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 })();
 // Copy / Share for the Bari Code plate. Buttons carry data-copy="12345678" or data-share="12345678".
 (function () {
