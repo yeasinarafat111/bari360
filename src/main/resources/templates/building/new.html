@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('New building')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4" style="max-width:640px">
+    <h1 class="h4 mb-3">Register your building</h1>
+    <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+    <form method="post" action="/building" class="card card-body shadow-sm">
+        <button type="button" id="locBtn" class="btn btn-outline-primary mb-2">Use my location</button>
+        <div id="locMsg" class="form-text mb-2">Or tap the map to place the pin.</div>
+        <div id="map" style="height:300px" class="mb-3 rounded border"></div>
+        <input type="hidden" name="lat" id="lat" required>
+        <input type="hidden" name="lng" id="lng" required>
+        <label class="form-label" for="name">Building name</label>
+        <input class="form-control mb-3" id="name" name="name" maxlength="100" required>
+        <label class="form-label" for="addressNote">Address note</label>
+        <textarea class="form-control mb-3" id="addressNote" name="addressNote" rows="2" maxlength="255"
+                  placeholder="Road, area, landmark"></textarea>
+        <button class="btn btn-primary" id="saveBtn" disabled>Save building</button>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+const map = L.map('map').setView([23.8103, 90.4125], 12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap'}).addTo(map);
+let marker;
+function setPin(lat, lng) {
+    if (marker) marker.setLatLng([lat, lng]); else {
+        marker = L.marker([lat, lng], {draggable: true}).addTo(map);
+        marker.on('dragend', () => { const p = marker.getLatLng(); setPin(p.lat, p.lng); });
+    }
+    document.getElementById('lat').value = lat.toFixed(6);
+    document.getElementById('lng').value = lng.toFixed(6);
+    document.getElementById('saveBtn').disabled = false;
+}
+map.on('click', e => setPin(e.latlng.lat, e.latlng.lng));
+document.getElementById('locBtn').addEventListener('click', () => {
+    const msg = document.getElementById('locMsg');
+    if (!navigator.geolocation) { msg.textContent = 'Location not supported. Tap the map instead.'; return; }
+    msg.textContent = 'Getting your location...';
+    navigator.geolocation.getCurrentPosition(p => {
+        setPin(p.coords.latitude, p.coords.longitude);
+        map.setView([p.coords.latitude, p.coords.longitude], 18);
+        msg.textContent = 'Pin set. Drag it to adjust.';
+    }, () => { msg.textContent = 'Could not get location. Tap the map instead.'; },
+    {enableHighAccuracy: true, timeout: 15000});
+});
+</script>
+</body>
+</html>

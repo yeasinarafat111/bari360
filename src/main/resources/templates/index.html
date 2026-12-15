@@ -1,11 +1,17 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Bari360</title>
-</head>
-<body>
-<h1>Bari360 is running</h1>
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <h1 class="h3">Bari360</h1>
+    <p class="text-muted">Rental buildings of Dhaka, made simple.</p>
+    <div class="row g-3">
+        <div class="col-12 col-md-4"><a class="btn btn-primary w-100 py-3" href="/building">My Building</a></div>
+        <div class="col-12 col-md-4"><a class="btn btn-outline-primary w-100 py-3" href="/find">Find an address</a></div>
+        <div class="col-12 col-md-4"><a class="btn btn-outline-secondary w-100 py-3" href="/technicians">Technicians</a></div>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>
