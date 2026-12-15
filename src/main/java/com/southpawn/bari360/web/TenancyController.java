@@ -1,6 +1,7 @@
 package com.southpawn.bari360.web;
 
 import com.southpawn.bari360.auth.Role;
+import com.southpawn.bari360.rent.RentService;
 import com.southpawn.bari360.auth.SessionUser;
 import com.southpawn.bari360.tenancy.*;
 import jakarta.servlet.http.HttpSession;
@@ -16,8 +17,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class TenancyController {
     private final TenancyService service;
     private final CurrentUser currentUser;
+    private final RentService rent;
 
-    public TenancyController(TenancyService service, CurrentUser currentUser) {
+    public TenancyController(TenancyService service, CurrentUser currentUser, RentService rent) {
+        this.rent = rent;
         this.service = service;
         this.currentUser = currentUser;
     }
@@ -96,6 +99,7 @@ public class TenancyController {
         if (u.get().role() == Role.LANDLORD) return "redirect:/building";
         if (u.get().role() != Role.TENANT) return "redirect:/jobs";
         model.addAttribute("home", service.homeFor(u.get().id()).orElse(null));
+        model.addAttribute("rents", rent.historyFor(u.get().id()));
         return "tenancy/me";
     }
 }

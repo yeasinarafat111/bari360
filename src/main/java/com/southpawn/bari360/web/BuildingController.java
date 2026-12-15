@@ -2,6 +2,7 @@ package com.southpawn.bari360.web;
 
 import com.southpawn.bari360.applink.SubscriptionService;
 import com.southpawn.bari360.auth.Role;
+import com.southpawn.bari360.rent.RentService;
 import com.southpawn.bari360.auth.SessionUser;
 import com.southpawn.bari360.building.*;
 import jakarta.servlet.http.HttpSession;
@@ -21,10 +22,12 @@ public class BuildingController {
     private final BariCodeService codes;
     private final CurrentUser currentUser;
     private final SubscriptionService plans;
+    private final RentService rent;
 
     public BuildingController(BuildingRepository buildings, FlatRepository flats, BariCodeService codes,
-                              CurrentUser currentUser, SubscriptionService plans) {
+                              CurrentUser currentUser, SubscriptionService plans, RentService rent) {
         this.plans = plans;
+        this.rent = rent;
         this.buildings = buildings;
         this.flats = flats;
         this.codes = codes;
@@ -76,6 +79,7 @@ public class BuildingController {
         model.addAttribute("building", owned(id, u.get()));
         model.addAttribute("flats", flats.findByBuildingId(id));
         model.addAttribute("plan", plans.view(u.get().id()));
+        model.addAttribute("rent", rent.thisMonth(u.get().id()));
         return "building/detail";
     }
 
