@@ -67,7 +67,7 @@ APPLINK_PASSWORD=            # emailed by Applink after approval
 APPLINK_BASE_URL=http://localhost:<mock-port>   # mock now, https://api.applink.com.bd later
 DB_URL / DB_USER / DB_PASSWORD
 ```
-`.env`, `*.pem`, `application-prod.yml` are in `.gitignore`.
+`.env` and `*.pem` are in `.gitignore`. `application-prod.yml` is committed but holds no secrets: every value comes from the environment (see `deploy/bari360.env.example`).
 
 ## Hackathon rules to respect
 - Test data only; only our whitelisted team numbers.

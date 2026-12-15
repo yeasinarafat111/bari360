@@ -1,6 +1,8 @@
 package com.southpawn.bari360.applink;
 
 import com.southpawn.bari360.applink.dto.SmsCallback;
+import com.southpawn.bari360.applink.dto.SmsReceive;
+import com.southpawn.bari360.sms.SmsCommandService;
 import com.southpawn.bari360.applink.dto.SubscriptionNotification;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -20,10 +22,13 @@ public class ApplinkCallbackController {
 
     private final CallbackAuthenticator auth;
     private final SubscriptionNotificationService notifications;
+    private final SmsCommandService smsCommands;
 
-    public ApplinkCallbackController(CallbackAuthenticator auth, SubscriptionNotificationService notifications) {
+    public ApplinkCallbackController(CallbackAuthenticator auth, SubscriptionNotificationService notifications,
+                                     SmsCommandService smsCommands) {
         this.auth = auth;
         this.notifications = notifications;
+        this.smsCommands = smsCommands;
     }
 
     @PostMapping("/sms/report")
@@ -34,9 +39,10 @@ public class ApplinkCallbackController {
     }
 
     @PostMapping("/sms/receive")
-    public ResponseEntity<Map<String, String>> smsReceive(@RequestBody(required = false) SmsCallback body) {
+    public ResponseEntity<Map<String, String>> smsReceive(@RequestBody(required = false) SmsReceive body) {
         if (body != null && !auth.smsAllowed(body.applicationId())) return denied("sms/receive");
         log.info("sms/receive received");
+        if (body != null) smsCommands.handle(body);
         return ResponseEntity.ok(ACK);
     }
 

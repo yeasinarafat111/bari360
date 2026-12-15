@@ -108,6 +108,17 @@ public class RentService {
         return sent ? ReminderOutcome.SENT : ReminderOutcome.SMS_FAILED;
     }
 
+    /** This month's rent for the tenant's approved flat; creates the record if it is not there yet. */
+    public Optional<TenantRentRow> currentFor(Long tenantId) {
+        String month = currentMonth();
+        return tenancies.findByTenantId(tenantId).stream()
+                .filter(t -> t.getStatus() == TenancyStatus.APPROVED)
+                .findFirst()
+                .flatMap(t -> createMonthlyRecords(t.getId(), month))
+                .map(r -> new TenantRentRow(r.getMonth(), r.getAmount(), r.getPaidOn() != null,
+                        r.getPaidOn() == null ? null : DAY.format(r.getPaidOn())));
+    }
+
     /** The tenant's own rent history, newest month first. */
     @Transactional(readOnly = true)
     public List<TenantRentRow> historyFor(Long tenantId) {

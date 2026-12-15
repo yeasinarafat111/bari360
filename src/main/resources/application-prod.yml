@@ -1,0 +1,48 @@
+# Production profile (SPRING_PROFILES_ACTIVE=prod). No secrets in this file: every value comes from the
+# environment (see deploy/bari360.env.example). A missing variable stops the app at startup on purpose.
+spring:
+  datasource:
+    url: ${DB_URL}              # e.g. jdbc:postgresql://localhost:5432/bari360
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5      # the VM has under 1 GB of RAM
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: update
+  h2:
+    console:
+      enabled: false
+  thymeleaf:
+    cache: true
+
+server:
+  forward-headers-strategy: framework   # behind Nginx: trust X-Forwarded-* for scheme and client address
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:true}   # needs HTTPS; set COOKIE_SECURE=false only for a plain-HTTP demo
+
+applink:
+  app-id: ${APPLINK_APP_ID}
+  password: ${APPLINK_PASSWORD}
+  base-url: ${APPLINK_BASE_URL:https://api.applink.com.bd}
+
+bari360:
+  plan-check: true
+  app-url: ${APP_URL}
+
+logging:
+  level:
+    root: INFO
+    com.southpawn.bari360: INFO
+    org.hibernate.SQL: WARN
+    org.springframework.web: WARN
