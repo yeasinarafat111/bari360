@@ -22,7 +22,7 @@ public class RentRecord {
     @Column(nullable = false)
     private Long tenancyId;
 
-    @Column(nullable = false, length = 7)
+    @Column(name = "rent_month", nullable = false, length = 7)
     private String month; // YYYY-MM
 
     private BigDecimal amount;

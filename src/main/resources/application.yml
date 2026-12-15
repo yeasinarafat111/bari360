@@ -13,5 +13,5 @@ server:
 
 applink:
   app-id: ${APPLINK_APP_ID:APP_019319}
-  password: ${APPLINK_PASSWORD:}
-  base-url: ${APPLINK_BASE_URL:http://localhost:9090}
+  password: ${APPLINK_PASSWORD:mock-password}
+  base-url: ${APPLINK_BASE_URL:http://127.0.0.1:8089}
