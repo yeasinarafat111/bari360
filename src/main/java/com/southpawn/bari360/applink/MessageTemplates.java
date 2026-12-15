@@ -51,4 +51,48 @@ public final class MessageTemplates {
     private static String money(BigDecimal amount) {
         return amount == null ? "0" : String.format("%,d", amount.setScale(0, RoundingMode.HALF_UP).longValue());
     }
+
+    // ---- keyword commands (short code 21213, keyword bari360) ----
+
+    public static String signUpPrompt(String appUrl) {
+        return "Sign up at " + appUrl + " to use Bari360.";
+    }
+
+    public static String helpText() {
+        return "Bari360 commands: bari360 code (landlords: your Bari Code), bari360 rent (tenants: this month's rent), bari360 help.";
+    }
+
+    public static String landlordsOnly() {
+        return "This command is for landlords. Send bari360 help to see what you can do.";
+    }
+
+    public static String tenantsOnly() {
+        return "This command is for tenants. Send bari360 help to see what you can do.";
+    }
+
+    public static String noBuildingYet() {
+        return "You have no building yet. Open Bari360 to add one.";
+    }
+
+    /** Building name -> Bari Code, in the order given. */
+    public static String bariCodes(java.util.Map<String, String> codeByBuilding) {
+        if (codeByBuilding.size() == 1) {
+            var e = codeByBuilding.entrySet().iterator().next();
+            return "Your Bari Code: " + e.getValue() + " (" + e.getKey() + ")";
+        }
+        var parts = new java.util.ArrayList<String>();
+        codeByBuilding.forEach((name, code) -> parts.add(name + " " + code));
+        return "Your Bari Codes: " + String.join("; ", parts);
+    }
+
+    public static String noHomeYet() {
+        return "You have no approved flat yet. Find your building in Bari360 to request one.";
+    }
+
+    /** paidOn is null while the rent is still due. */
+    public static String rentStatus(String month, BigDecimal rent, String paidOn) {
+        return paidOn == null
+                ? "Rent for " + month + ": BDT " + money(rent) + " is due."
+                : "Rent for " + month + ": BDT " + money(rent) + " was paid on " + paidOn + ". Thank you.";
+    }
 }
