@@ -17,4 +17,6 @@ public final class TechnicianViews {
                          BigDecimal price) {}
 
     public enum BookOutcome { BOOKED, NO_SUCH_TECHNICIAN }
+
+    public enum StatusOutcome { CHANGED, NOT_FOUND, NOT_ALLOWED }
 }

@@ -6,6 +6,9 @@ import com.southpawn.bari360.auth.User;
 import com.southpawn.bari360.auth.UserRepository;
 import com.southpawn.bari360.technician.TechnicianViews.*;
 import java.util.*;
+import java.util.function.BiConsumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -14,11 +17,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class TechnicianService {
+    private static final Logger log = LoggerFactory.getLogger(TechnicianService.class);
     private final TechnicianRepository technicians;
     private final JobRepository jobs;
     private final UserRepository users;
+    private final List<JobEventListener> listeners;
 
-    public TechnicianService(TechnicianRepository technicians, JobRepository jobs, UserRepository users) {
+    public TechnicianService(TechnicianRepository technicians, JobRepository jobs, UserRepository users,
+                             List<JobEventListener> listeners) {
+        this.listeners = listeners;
         this.technicians = technicians;
         this.jobs = jobs;
         this.users = users;
@@ -52,7 +59,43 @@ public class TechnicianService {
         j.setTechnicianId(technicianId);
         j.setDescription(description.trim());
         jobs.save(j);
+        publish(j, JobEventListener::onBooked);
         return BookOutcome.BOOKED;
+    }
+
+    /** Only the assigned technician may move a job forward; finished or cancelled jobs are final. */
+    public StatusOutcome changeStatus(Long technicianUserId, Long jobId, JobStatus newStatus) {
+        Optional<Job> found = jobs.findById(jobId);
+        if (found.isEmpty()) return StatusOutcome.NOT_FOUND;
+        Job j = found.get();
+        boolean assigned = technicians.findByUserId(technicianUserId)
+                .map(t -> t.getId().equals(j.getTechnicianId())).orElse(false);
+        if (!assigned) return StatusOutcome.NOT_FOUND;
+        if (j.getStatus() == JobStatus.DONE || j.getStatus() == JobStatus.CANCELLED || j.getStatus() == newStatus)
+            return StatusOutcome.NOT_ALLOWED;
+        j.setStatus(newStatus);
+        publish(j, JobEventListener::onStatusChanged);
+        return StatusOutcome.CHANGED;
+    }
+
+    /** Tells every listener; a failing listener never breaks the flow. */
+    private void publish(Job j, BiConsumer<JobEventListener, JobEvent> call) {
+        JobEvent event = eventFor(j);
+        for (JobEventListener l : listeners) {
+            try {
+                call.accept(l, event);
+            } catch (RuntimeException ex) {
+                log.warn("job listener {} failed: {}", l.getClass().getSimpleName(), ex.toString());
+            }
+        }
+    }
+
+    private JobEvent eventFor(Job j) {
+        Technician t = technicians.findById(j.getTechnicianId()).orElseThrow();
+        User techUser = users.findById(t.getUserId()).orElse(null);
+        String requesterPhone = users.findById(j.getRequesterId()).map(User::getPhone).orElse(null);
+        return new JobEvent(j.getId(), requesterPhone, techUser != null ? techUser.getPhone() : null,
+                techUser != null ? techUser.getName() : null, t.getTrade(), j.getStatus());
     }
 
     /** Jobs a landlord/tenant requested, or jobs assigned to a technician. */
