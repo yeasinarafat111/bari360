@@ -3,5 +3,4 @@ target/
 *.iml
 .env
 *.pem
-application-prod.yml
 .DS_Store
