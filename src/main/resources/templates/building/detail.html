@@ -4,11 +4,15 @@
 <body class="b-body b-app">
 <th:block th:replace="~{fragments/layout :: navbar('building')}"></th:block>
 <main class="b-page">
-    <th:block th:replace="~{fragments/page-header :: headerMeta(${building.name}, ~{::facts}, null)}">
+    <th:block th:replace="~{fragments/page-header :: headerMeta(${building.name}, ~{::facts}, ~{::planAction})}">
         <th:block th:fragment="facts">
             <span th:if="${building.addressNote != null and !#strings.isEmpty(building.addressNote)}"><i class="bi bi-signpost-2"></i><span th:text="${building.addressNote}"></span></span>
             <span><i class="bi bi-geo-alt"></i><span th:text="${building.lat} + ', ' + ${building.lng}"></span></span>
         </th:block>
+        <div th:fragment="planAction" class="b-page-head__action">
+            <th:block th:replace="~{fragments/badge :: status(${plan.variant}, ${plan.label}, 'award')}"></th:block>
+            <a class="btn btn-outline-primary btn-sm" href="/plan"><i class="bi bi-credit-card"></i>Manage plan</a>
+        </div>
     </th:block>
 
     <section class="b-stats" aria-label="Summary">

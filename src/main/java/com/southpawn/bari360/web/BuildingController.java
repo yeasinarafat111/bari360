@@ -1,5 +1,6 @@
 package com.southpawn.bari360.web;
 
+import com.southpawn.bari360.applink.SubscriptionService;
 import com.southpawn.bari360.auth.Role;
 import com.southpawn.bari360.auth.SessionUser;
 import com.southpawn.bari360.building.*;
@@ -19,9 +20,11 @@ public class BuildingController {
     private final FlatRepository flats;
     private final BariCodeService codes;
     private final CurrentUser currentUser;
+    private final SubscriptionService plans;
 
     public BuildingController(BuildingRepository buildings, FlatRepository flats, BariCodeService codes,
-                              CurrentUser currentUser) {
+                              CurrentUser currentUser, SubscriptionService plans) {
+        this.plans = plans;
         this.buildings = buildings;
         this.flats = flats;
         this.codes = codes;
@@ -72,6 +75,7 @@ public class BuildingController {
         if (u.isEmpty()) return "redirect:/login";
         model.addAttribute("building", owned(id, u.get()));
         model.addAttribute("flats", flats.findByBuildingId(id));
+        model.addAttribute("plan", plans.view(u.get().id()));
         return "building/detail";
     }
 
