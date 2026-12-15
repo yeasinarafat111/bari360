@@ -15,8 +15,8 @@ import org.springframework.web.client.RestClient;
 public class ApplinkClientImpl implements ApplinkClient {
 
     private static final Logger log = LoggerFactory.getLogger(ApplinkClientImpl.class);
-    public static final String OK = "S1000";
-    static final String FAILED = "E_CLIENT";
+    private static final String OK = ApplinkCodes.OK;
+    private static final String FAILED = ApplinkCodes.CLIENT_ERROR;
 
     private final AppProperties props;
     private final RestClient http;
@@ -59,27 +59,29 @@ public class ApplinkClientImpl implements ApplinkClient {
     }
 
     @Override
-    public String requestOtp(String msisdn) {
+    public OtpRequestResult requestOtp(String msisdn) {
         try {
             var r = post("/otp/request", new OtpRequest(props.appId(), props.password(), tel(msisdn)), OtpResponse.class);
-            log.info("otp/request status={}", r == null ? null : r.statusCode());
-            return r != null && OK.equals(r.statusCode()) ? r.referenceNo() : null;
+            String code = r == null || r.statusCode() == null ? FAILED : r.statusCode();
+            log.info("otp/request status={}", code);
+            return new OtpRequestResult(code, OK.equals(code) ? r.referenceNo() : null);
         } catch (Exception e) {
             log.warn("otp/request failed: {}", e.getClass().getSimpleName());
-            return null;
+            return new OtpRequestResult(FAILED, null);
         }
     }
 
     @Override
-    public boolean verifyOtp(String referenceNo, String otp) {
+    public OtpVerifyResult verifyOtp(String referenceNo, String otp) {
         try {
             var r = post("/otp/verify", new OtpVerifyRequest(props.appId(), props.password(), referenceNo, otp),
                     OtpVerifyResponse.class);
-            log.info("otp/verify status={}", r == null ? null : r.statusCode());
-            return r != null && OK.equals(r.statusCode());
+            String code = r == null || r.statusCode() == null ? FAILED : r.statusCode();
+            log.info("otp/verify status={}", code);
+            return new OtpVerifyResult(code, r == null ? null : r.subscriptionStatus());
         } catch (Exception e) {
             log.warn("otp/verify failed: {}", e.getClass().getSimpleName());
-            return false;
+            return new OtpVerifyResult(FAILED, null);
         }
     }
 

@@ -1,10 +1,11 @@
 package com.southpawn.bari360.auth;
 
-import com.southpawn.bari360.applink.ApplinkClient;
-import com.southpawn.bari360.applink.ApplinkClientImpl;
+import com.southpawn.bari360.applink.MessageTemplates;
+import com.southpawn.bari360.applink.SmsSender;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
@@ -23,12 +24,17 @@ public class SignInService {
 
     private final SignInCodeRepository codes;
     private final UserRepository users;
-    private final ApplinkClient applink;
+    private final SmsSender sms;
+    private final SignInCodeLog codeLog;
+    private final Clock clock;
 
-    public SignInService(SignInCodeRepository codes, UserRepository users, ApplinkClient applink) {
+    public SignInService(SignInCodeRepository codes, UserRepository users, SmsSender sms, SignInCodeLog codeLog,
+                         Clock clock) {
         this.codes = codes;
         this.users = users;
-        this.applink = applink;
+        this.sms = sms;
+        this.codeLog = codeLog;
+        this.clock = clock;
     }
 
     /** Accepts 01XXXXXXXXX, 8801XXXXXXXXX, +8801XXXXXXXXX. Returns 8801XXXXXXXXX or null. */
@@ -47,18 +53,18 @@ public class SignInService {
         String phone = normalize(rawPhone);
         if (phone == null) return Result.BAD_PHONE;
         var existing = codes.findById(phone);
-        if (existing.isPresent() && Instant.now().isBefore(existing.get().getExpiresAt().minus(TTL).plus(RESEND_GAP))) {
+        if (existing.isPresent() && clock.instant().isBefore(existing.get().getExpiresAt().minus(TTL).plus(RESEND_GAP))) {
             return Result.TOO_SOON;
         }
         String code = String.format("%06d", rnd.nextInt(1_000_000));
         var sc = existing.orElseGet(SignInCode::new);
         sc.setPhone(phone);
         sc.setCodeHash(hash(phone, code));
-        sc.setExpiresAt(Instant.now().plus(TTL));
+        sc.setExpiresAt(clock.instant().plus(TTL));
         sc.setAttempts(0);
         codes.save(sc);
-        String status = applink.sendSms(phone, "Bari360 sign-in code: " + code + ". Valid for 5 minutes.");
-        if (!ApplinkClientImpl.OK.equals(status)) {
+        codeLog.issued(phone, code);
+        if (!sms.send(phone, MessageTemplates.signInCode(code))) {
             codes.delete(sc);
             return Result.SEND_FAILED;
         }
@@ -72,7 +78,7 @@ public class SignInService {
         if (phone == null || code == null) return Optional.empty();
         var sc = codes.findById(phone).orElse(null);
         if (sc == null) return Optional.empty();
-        if (Instant.now().isAfter(sc.getExpiresAt()) || sc.getAttempts() >= MAX_ATTEMPTS) {
+        if (clock.instant().isAfter(sc.getExpiresAt()) || sc.getAttempts() >= MAX_ATTEMPTS) {
             codes.delete(sc);
             return Optional.empty();
         }
