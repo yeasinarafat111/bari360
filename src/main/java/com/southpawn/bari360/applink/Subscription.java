@@ -18,7 +18,15 @@ public class Subscription {
     @Id
     private Long landlordId;
 
+    /** Subscriber phone (8801XXXXXXXXX), as sent by Applink without the "tel:" prefix. */
+    private String subscriberId;
+
     private String status; // as reported by Applink
+    private Instant statusUpdatedAt; // timestamp of the notification that set status; older ones are ignored
     private Instant lastChargedAt;
+
+    // Pending Applink OTP (kept server-side, never sent to the browser)
     private String otpReferenceNo;
+    private Instant otpRequestedAt;
+    private int otpAttempts;
 }
