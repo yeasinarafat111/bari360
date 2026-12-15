@@ -1,0 +1,7 @@
+target/
+.idea/
+*.iml
+.env
+*.pem
+application-prod.yml
+.DS_Store

@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: bari360
+  profiles:
+    default: dev
+  jpa:
+    open-in-view: false
+  thymeleaf:
+    cache: false
+
+server:
+  port: 8080
+
+applink:
+  app-id: ${APPLINK_APP_ID:APP_019319}
+  password: ${APPLINK_PASSWORD:}
+  base-url: ${APPLINK_BASE_URL:http://localhost:9090}
