@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Find your building')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: navbar('find')}"></th:block>
+<main class="b-page b-page--mid">
+    <th:block th:replace="~{fragments/page-header :: header('Find your building', 'Search by Bari Code, or the landlord phone or email.', null)}"></th:block>
+    <form method="get" action="/tenancy/find" class="b-card">
+        <th:block th:replace="~{fragments/form-field :: field('q', 'Bari Code, phone or email', ~{::qInput}, null, ${errors?.get('q')})}">
+            <input th:fragment="qInput" class="form-control" id="q" name="q" th:value="${q}" maxlength="100"
+                   placeholder="12345678, 01XXXXXXXXX or name@mail.com" autocomplete="off">
+        </th:block>
+        <button class="btn btn-primary w-100 mt-3"><i class="bi bi-search"></i>Search</button>
+    </form>
+
+    <th:block th:if="${matches != null and #lists.isEmpty(matches) and errors == null}">
+        <div class="b-card mt-4"><th:block th:replace="~{fragments/empty-state :: empty('search', 'No building found', 'Check the code, phone or email and try again.', null, null)}"></th:block></div>
+    </th:block>
+
+    <div class="b-card mt-4" th:each="m : ${matches}">
+        <h2 th:text="${m.name}">Building</h2>
+        <p class="text-muted" th:if="${m.addressNote != null and !#strings.isEmpty(m.addressNote)}" th:text="${m.addressNote}"></p>
+        <th:block th:replace="~{fragments/bari-code :: tile(${m.bariCode}, false, false)}"></th:block>
+        <h3 class="b-section-title">Flats</h3>
+        <th:block th:if="${#lists.isEmpty(m.flats)}" th:replace="~{fragments/empty-state :: empty('door-open', 'No flats listed yet', 'The landlord has not added flats.', null, null)}"></th:block>
+        <table class="b-table" th:unless="${#lists.isEmpty(m.flats)}">
+            <thead><tr><th scope="col">Flat</th><th scope="col" class="num">Rent</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
+            <tr th:each="f : ${m.flats}">
+                <td class="flat" th:text="${f.label}">A1</td>
+                <td class="num rent">BDT <span th:text="${#numbers.formatDecimal(f.rent, 0, 'COMMA', 0, 'POINT')}">0</span><small>/month</small></td>
+                <td class="num">
+                    <form th:if="${f.available}" method="post" action="/tenancy/request" class="m-0">
+                        <input type="hidden" name="flatId" th:value="${f.id}">
+                        <button class="btn btn-primary btn-sm">Request this flat</button>
+                    </form>
+                    <th:block th:unless="${f.available}" th:replace="~{fragments/badge :: status('pending', 'Not available', null)}"></th:block>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Booking sent')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: navbar('technicians')}"></th:block>
+<main class="b-page b-page--mid">
+    <div class="b-card">
+        <div class="b-empty">
+            <div class="b-empty__icon b-empty__icon--ok"><i class="bi bi-check-lg"></i></div>
+            <strong>Booking sent</strong>
+            <p th:text="${technician.name} + ' will see your request.'">Name will see your request.</p>
+        </div>
+        <p class="text-muted" th:text="${description}">Description</p>
+        <a class="btn btn-primary w-100" href="/jobs">See my jobs</a>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

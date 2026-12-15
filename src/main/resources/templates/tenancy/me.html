@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('My home')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: navbar('home')}"></th:block>
+<main class="b-page b-page--mid">
+    <th:block th:replace="~{fragments/page-header :: header('My home', 'Your building, flat and rent.', null)}"></th:block>
+    <div class="b-card" th:if="${home == null}">
+        <th:block th:replace="~{fragments/empty-state :: empty('house-door', 'No building yet', 'Find your building and request your flat.', 'Find my building', '/tenancy/find')}"></th:block>
+    </div>
+    <div class="b-stack" th:unless="${home == null}">
+        <div class="b-card">
+            <h2 th:text="${home.buildingName}">Building</h2>
+            <th:block th:replace="~{fragments/status :: tenancy(${home.status})}"></th:block>
+            <th:block th:replace="~{fragments/bari-code :: tile(${home.bariCode}, false, false)}"></th:block>
+        </div>
+        <section class="b-stats" aria-label="Flat and rent">
+            <th:block th:replace="~{fragments/stat-card :: stat('door-open', 'Flat', ${home.flatLabel}, null, null)}"></th:block>
+            <th:block th:replace="~{fragments/stat-card :: stat('cash-stack', 'Rent per month', ${#numbers.formatDecimal(home.rent, 0, 'COMMA', 0, 'POINT')}, 'BDT', null)}"></th:block>
+        </section>
+        <div class="b-card" th:if="${home.approved}">
+            <h2>Landlord contact</h2>
+            <p class="mb-1"><strong th:text="${home.landlordName}">Landlord</strong></p>
+            <a class="btn btn-outline-primary" th:href="'tel:+' + ${home.landlordPhone}"><i class="bi bi-telephone"></i><span th:text="${home.landlordPhone}">phone</span></a>
+        </div>
+        <div class="b-notice b-notice--info" th:unless="${home.approved}"><i class="bi bi-info-circle"></i><span>The landlord contact appears here once your request is approved.</span></div>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>

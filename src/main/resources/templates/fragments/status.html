@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+<!--/* Badges for tenancy and job statuses (enum values).
+   Use: ~{fragments/status :: tenancy(${row.status})}   ~{fragments/status :: job(${job.status})} */-->
+<th:block th:fragment="tenancy(status)" th:switch="${status.name()}">
+    <th:block th:case="'REQUESTED'" th:replace="~{fragments/badge :: status('pending', 'Waiting for approval', 'hourglass-split')}"></th:block>
+    <th:block th:case="'APPROVED'" th:replace="~{fragments/badge :: status('success', 'Approved', 'check-circle')}"></th:block>
+    <th:block th:case="'REJECTED'" th:replace="~{fragments/badge :: status('danger', 'Rejected', 'x-circle')}"></th:block>
+    <th:block th:case="*" th:replace="~{fragments/badge :: status('pending', 'Ended', null)}"></th:block>
+</th:block>
+<th:block th:fragment="job(status)" th:switch="${status.name()}">
+    <th:block th:case="'REQUESTED'" th:replace="~{fragments/badge :: status('pending', 'Requested', 'hourglass-split')}"></th:block>
+    <th:block th:case="'ACCEPTED'" th:replace="~{fragments/badge :: status('info', 'Accepted', 'hand-thumbs-up')}"></th:block>
+    <th:block th:case="'DONE'" th:replace="~{fragments/badge :: status('success', 'Done', 'check-circle')}"></th:block>
+    <th:block th:case="*" th:replace="~{fragments/badge :: status('danger', 'Cancelled', 'x-circle')}"></th:block>
+</th:block>
+</body>
+</html>
