@@ -12,14 +12,14 @@
     </section>
     <div class="b-card b-card--flush">
         <h2 class="b-card-head">Requests</h2>
-        <th:block th:if="${#lists.isEmpty(summary.rows)}" th:replace="~{fragments/empty-state :: empty('inbox', 'No requests yet', 'Share your Bari Code so tenants can find you.', 'See my Bari Code', '/building')}"></th:block>
-        <table class="b-table" th:unless="${#lists.isEmpty(summary.rows)}">
+        <th:block th:if="${#lists.isEmpty(summary.rows)}"><th:block th:replace="~{fragments/empty-state :: empty('inbox', 'No requests yet', 'Share your Bari Code so tenants can find you.', 'See my Bari Code', '/building')}"></th:block></th:block>
+        <table class="b-table b-table--stack" th:unless="${#lists.isEmpty(summary.rows)}">
             <thead><tr><th scope="col">Tenant</th><th scope="col">Flat</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
             <tr th:each="r : ${summary.rows}">
                 <td><strong th:text="${r.tenantName}">Name</strong><br><small th:text="${r.tenantPhone} + ' · ' + ${r.requestedOn}">phone</small></td>
-                <td class="flat"><span th:text="${r.flatLabel}">A1</span><br><small th:text="${r.buildingName}">Building</small></td>
-                <td><th:block th:replace="~{fragments/status :: tenancy(${r.status})}"></th:block></td>
+                <td class="flat" data-label="Flat"><span th:text="${r.flatLabel}">A1</span><br><small th:text="${r.buildingName}">Building</small></td>
+                <td data-label="Status"><th:block th:replace="~{fragments/status :: tenancy(${r.status})}"></th:block></td>
                 <td class="num">
                     <th:block th:if="${r.pending}">
                         <form method="post" th:action="@{/tenancy/{id}/approve(id=${r.id})}" class="d-inline" onsubmit="return confirm('Approve this tenant?')">

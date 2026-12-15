@@ -125,6 +125,7 @@ Use a fragment with `<th:block th:replace="~{fragments/badge :: status(...)}"></
 ### Rules
 - No colour or font hard-coded in templates (no hex, no `style=`, no font names). Add a variable in `bari360.css` instead.
 - Every page uses `fragments/layout.html` (head, navbar, scripts).
+- Tables with 3+ columns get `class="b-table b-table--stack"` and `data-label` on cells so they stack on phones (no sideways scrolling at 375px).
 - Tap targets are at least 44px high.
 - One primary button (`btn-primary`) per screen; everything else is `btn-outline-primary`.
 - Buttons and nav items have an icon (Bootstrap Icons) and a text label.

@@ -220,6 +220,19 @@ textarea.form-control { min-height: 0; }
 .b-table .rent { font-family: var(--font-heading); font-weight: 700; }
 .b-table small { color: var(--text-muted); font-family: var(--font-body); font-weight: 400; }
 
+/* tables that turn into stacked rows on phones (add class b-table--stack, data-label on cells) */
+@media (max-width: 575.98px) {
+  .b-table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .b-table--stack, .b-table--stack tbody, .b-table--stack tr, .b-table--stack td { display: block; width: 100%; }
+  .b-table--stack tr { padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--border); }
+  .b-table--stack tr:last-child { border-bottom: 0; }
+  .b-table--stack td { padding: .2rem 0; border: 0; }
+  .b-table--stack td.num { text-align: left; white-space: normal; padding-top: var(--s-2); }
+  .b-table--stack td[data-label]::before { content: attr(data-label); display: block; color: var(--text-muted); font-size: .8rem; }
+}
+.b-card .b-section-title { margin-top: var(--s-5); }
+.b-badge + .plate-wrap { margin-top: var(--s-3); }
+
 /* ---------- empty state, notices ---------- */
 .b-empty { text-align: center; padding: var(--s-6) var(--s-4); color: var(--text-muted); }
 .b-empty__icon { width: 64px; height: 64px; margin: 0 auto var(--s-3); border-radius: 50%; background: var(--sky-100); color: var(--sky-700); display: grid; place-items: center; font-size: 1.7rem; }

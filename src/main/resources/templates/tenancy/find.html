@@ -22,8 +22,8 @@
         <p class="text-muted" th:if="${m.addressNote != null and !#strings.isEmpty(m.addressNote)}" th:text="${m.addressNote}"></p>
         <th:block th:replace="~{fragments/bari-code :: tile(${m.bariCode}, false, false)}"></th:block>
         <h3 class="b-section-title">Flats</h3>
-        <th:block th:if="${#lists.isEmpty(m.flats)}" th:replace="~{fragments/empty-state :: empty('door-open', 'No flats listed yet', 'The landlord has not added flats.', null, null)}"></th:block>
-        <table class="b-table" th:unless="${#lists.isEmpty(m.flats)}">
+        <th:block th:if="${#lists.isEmpty(m.flats)}"><th:block th:replace="~{fragments/empty-state :: empty('door-open', 'No flats listed yet', 'The landlord has not added flats.', null, null)}"></th:block></th:block>
+        <table class="b-table b-table--stack" th:unless="${#lists.isEmpty(m.flats)}">
             <thead><tr><th scope="col">Flat</th><th scope="col" class="num">Rent</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
             <tbody>
             <tr th:each="f : ${m.flats}">
@@ -32,9 +32,9 @@
                 <td class="num">
                     <form th:if="${f.available}" method="post" action="/tenancy/request" class="m-0">
                         <input type="hidden" name="flatId" th:value="${f.id}">
-                        <button class="btn btn-primary btn-sm">Request this flat</button>
+                        <button class="btn btn-outline-primary btn-sm">Request this flat</button>
                     </form>
-                    <th:block th:unless="${f.available}" th:replace="~{fragments/badge :: status('pending', 'Not available', null)}"></th:block>
+                    <th:block th:unless="${f.available}"><th:block th:replace="~{fragments/badge :: status('pending', 'Not available', null)}"></th:block></th:block>
                 </td>
             </tr>
             </tbody>
