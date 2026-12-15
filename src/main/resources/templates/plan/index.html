@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('My plan')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: navbar('building')}"></th:block>
+<main class="b-page b-page--mid">
+    <th:block th:replace="~{fragments/page-header :: header('Landlord plan', 'BDT 3 per day, charged to your mobile balance.', null)}"></th:block>
+
+    <div class="b-card b-stack">
+        <p class="mb-0"><th:block th:replace="~{fragments/badge :: status(${plan.variant}, ${plan.label}, null)}"></th:block></p>
+
+        <th:block th:if="${plan.active}">
+            <p class="mb-0">Your plan is active. Buildings, flats, tenant requests and jobs are unlocked.</p>
+            <a class="btn btn-primary w-100" href="/building"><i class="bi bi-buildings"></i>Go to my building</a>
+        </th:block>
+
+        <th:block th:if="${plan.otpPending}">
+            <form method="post" action="/plan/verify" class="m-0">
+                <th:block th:replace="~{fragments/form-field :: field('otp', 'Code from the SMS', ~{::otpInput}, 'The code is valid for 5 minutes.', ${errors?.get('otp')})}">
+                    <input th:fragment="otpInput" class="form-control b-code-input" id="otp" name="otp" inputmode="numeric" maxlength="8" autocomplete="one-time-code" required>
+                </th:block>
+                <button class="btn btn-primary w-100 mt-3"><i class="bi bi-shield-check"></i>Verify code</button>
+            </form>
+            <form method="post" action="/plan/start" class="m-0">
+                <button class="btn btn-outline-primary w-100"><i class="bi bi-chat-dots"></i>Send a new code</button>
+            </form>
+        </th:block>
+
+        <th:block th:if="${!plan.active and !plan.otpPending}">
+            <p th:if="${plan.blocked}" class="mb-0">Your plan is paused because your mobile balance is too low. Top up, then check again.</p>
+            <th:block th:unless="${plan.blocked}">
+                <p class="mb-0">The plan unlocks your building, flats, tenant requests and jobs. It costs <strong>BDT 3 per day</strong>, charged to your mobile balance. We text you a code to confirm. Entering it is your agreement to the charge.</p>
+                <form method="post" action="/plan/start" class="m-0">
+                    <button class="btn btn-primary w-100"><i class="bi bi-lightning-charge"></i>Start plan (BDT 3/day)</button>
+                </form>
+            </th:block>
+        </th:block>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>

@@ -21,8 +21,9 @@ class SubscriptionNotificationServiceTest {
 
     SubscriptionRepository subs = mock(SubscriptionRepository.class);
     UserRepository users = mock(UserRepository.class);
+    PlanAccessService access = mock(PlanAccessService.class);
     SubscriptionNotificationService service =
-            new SubscriptionNotificationService(subs, users, Clock.fixed(NOW, ZoneOffset.UTC));
+            new SubscriptionNotificationService(subs, users, access, Clock.fixed(NOW, ZoneOffset.UTC));
 
     static SubscriptionNotification note(String status, String stamp) {
         return new SubscriptionNotification("APP", "pw", "tel:8801712345678", status, stamp, "daily");
@@ -46,6 +47,7 @@ class SubscriptionNotificationServiceTest {
         assertEquals("8801712345678", s.getSubscriberId());
         assertEquals("REGISTERED", s.getStatus());
         assertEquals(Instant.parse("2026-12-15T10:00:00Z"), s.getLastChargedAt()); // 16:00 Dhaka = 10:00Z
+        verify(access).invalidate("8801712345678");
     }
 
     @Test

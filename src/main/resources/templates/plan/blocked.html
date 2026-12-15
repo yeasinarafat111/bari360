@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Top up your balance')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: navbar('building')}"></th:block>
+<main class="b-page b-page--mid">
+    <div class="b-card">
+        <th:block th:replace="~{fragments/empty-state :: empty('wallet2', 'Please top up your balance', 'Your plan is paused because your mobile balance is too low. Top up, then check your plan.', 'Check my plan', '/plan')}"></th:block>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
