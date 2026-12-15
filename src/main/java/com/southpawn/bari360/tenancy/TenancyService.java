@@ -11,12 +11,16 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.function.BiConsumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
 public class TenancyService {
+    private static final Logger log = LoggerFactory.getLogger(TenancyService.class);
     private static final DateTimeFormatter DAY =
             DateTimeFormatter.ofPattern("d MMM yyyy").withZone(ZoneId.of("Asia/Dhaka"));
     private static final Set<TenancyStatus> ACTIVE = EnumSet.of(TenancyStatus.REQUESTED, TenancyStatus.APPROVED);
@@ -25,9 +29,11 @@ public class TenancyService {
     private final FlatRepository flats;
     private final TenancyRepository tenancies;
     private final UserRepository users;
+    private final List<TenancyEventListener> listeners;
 
     public TenancyService(BuildingRepository buildings, FlatRepository flats, TenancyRepository tenancies,
-                          UserRepository users) {
+                          UserRepository users, List<TenancyEventListener> listeners) {
+        this.listeners = listeners;
         this.buildings = buildings;
         this.flats = flats;
         this.tenancies = tenancies;
@@ -59,6 +65,7 @@ public class TenancyService {
         t.setFlatId(flatId);
         t.setTenantId(tenantId);
         tenancies.save(t);
+        publish(t, TenancyEventListener::onRequested);
         return RequestOutcome.SENT;
     }
 
@@ -97,6 +104,7 @@ public class TenancyService {
         if (t.getStatus() != TenancyStatus.REQUESTED) return DecisionOutcome.NOT_PENDING;
         if (!approve) {
             t.setStatus(TenancyStatus.REJECTED);
+            publish(t, TenancyEventListener::onRejected);
             return DecisionOutcome.REJECTED;
         }
         boolean taken = tenancies.findByFlatId(t.getFlatId()).stream()
@@ -104,6 +112,7 @@ public class TenancyService {
         if (taken) return DecisionOutcome.FLAT_TAKEN;
         t.setStatus(TenancyStatus.APPROVED);
         t.setApprovedAt(Instant.now());
+        publish(t, TenancyEventListener::onApproved);
         return DecisionOutcome.APPROVED;
     }
 
@@ -122,6 +131,29 @@ public class TenancyService {
                                     owner != null && owner.getName() != null ? owner.getName() : (owner != null ? "Your landlord" : null),
                                     owner != null ? owner.getPhone() : null);
                         })));
+    }
+
+    /** Tells every listener; a failing listener never breaks the booking flow. */
+    private void publish(Tenancy t, BiConsumer<TenancyEventListener, TenancyEvent> call) {
+        TenancyEvent event = eventFor(t);
+        for (TenancyEventListener l : listeners) {
+            try {
+                call.accept(l, event);
+            } catch (RuntimeException ex) {
+                log.warn("tenancy listener {} failed: {}", l.getClass().getSimpleName(), ex.toString());
+            }
+        }
+    }
+
+    private TenancyEvent eventFor(Tenancy t) {
+        Flat f = flats.findById(t.getFlatId()).orElseThrow();
+        Building b = buildings.findById(f.getBuildingId()).orElseThrow();
+        return new TenancyEvent(t.getId(), phoneOf(t.getTenantId()), phoneOf(b.getOwnerId()), b.getName(),
+                f.getLabel(), f.getMonthlyRent());
+    }
+
+    private String phoneOf(Long userId) {
+        return users.findById(userId).map(User::getPhone).orElse(null);
     }
 
     private BuildingMatch toMatch(Building b) {
