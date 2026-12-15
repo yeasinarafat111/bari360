@@ -10,3 +10,6 @@ spring:
     console:
       enabled: true
       path: /h2-console
+
+bari360:
+  plan-check: false   # dev: skip the landlord plan check
