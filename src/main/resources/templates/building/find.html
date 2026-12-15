@@ -3,10 +3,13 @@
 <head th:replace="~{fragments/layout :: head('Find an address')}"></head>
 <body class="b-body">
 <th:block th:replace="~{fragments/layout :: navbar('find')}"></th:block>
-<main class="b-page">
-    <h1 class="b-page-title">Find an address</h1>
-    <form method="get" action="/find" class="mb-4">
-        <div class="plate plate--input plate--sm">
+<main class="b-page b-find">
+    <div class="b-page-head">
+        <h1 class="b-page-title">Find an address</h1>
+        <p class="b-page-sub justify-content-center">Type the 8-digit Bari Code from the building's plate.</p>
+    </div>
+    <form method="get" action="/find">
+        <div class="plate plate--input">
             <label for="code">Bari Code</label>
             <input id="code" name="code" th:value="${code}" inputmode="numeric" pattern="\d{8}" maxlength="8"
                    placeholder="00000000" autocomplete="off" required>
@@ -14,20 +17,27 @@
         <button class="btn btn-primary w-100 mt-3"><i class="bi bi-search"></i>Find address</button>
     </form>
 
-    <div class="b-notice b-notice--warn" role="alert" th:if="${error}"><i class="bi bi-exclamation-triangle"></i><span th:text="${error}"></span></div>
+    <div class="b-notice b-notice--warn mt-4" role="alert" th:if="${error}"><i class="bi bi-exclamation-triangle"></i><span th:text="${error}"></span></div>
 
-    <div class="b-card b-result" th:if="${name}">
-        <h2 th:text="${name}">Name</h2>
-        <div id="map" class="b-map mb-3"></div>
-        <a class="btn btn-primary w-100" target="_blank" rel="noopener"
-           th:href="'https://www.google.com/maps/dir/?api=1&destination=' + ${lat} + ',' + ${lng}"><i class="bi bi-sign-turn-right"></i>Get directions in Google Maps</a>
-    </div>
+    <section class="b-result" th:if="${name}">
+        <div class="b-card">
+            <h2 class="b-result__name" th:text="${name}">Name</h2>
+            <span class="b-badge b-badge--success mb-3"><i class="bi bi-patch-check"></i>Building found</span>
+            <div id="map" class="b-map"></div>
+            <div class="b-result__actions">
+                <button type="button" class="btn btn-accent" th:attr="data-copy=${code}"><i class="bi bi-clipboard"></i><span>Copy code</span></button>
+                <button type="button" class="btn btn-accent" th:attr="data-share=${code}"><i class="bi bi-share"></i><span>Share</span></button>
+                <a class="btn btn-primary" target="_blank" rel="noopener"
+                   th:href="'https://www.google.com/maps/dir/?api=1&destination=' + ${lat} + ',' + ${lng}"><i class="bi bi-sign-turn-right"></i>Directions</a>
+            </div>
+        </div>
+    </section>
 
-    <div class="b-card" th:if="${name == null and error == null}">
+    <div class="b-card mt-4" th:if="${name == null and error == null}">
         <div class="b-empty">
             <div class="b-empty__icon"><i class="bi bi-geo-alt"></i></div>
             <strong>Enter a Bari Code</strong>
-            <p>Ask the landlord for the 8-digit code on the building's plate.</p>
+            <p>The building and its map will appear here.</p>
         </div>
     </div>
 </main>

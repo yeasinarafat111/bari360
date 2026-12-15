@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments/layout :: head('New building')}"></head>
-<body class="b-body">
+<body class="b-body b-app">
 <th:block th:replace="~{fragments/layout :: navbar('building')}"></th:block>
-<main class="b-page">
-    <h1 class="b-page-title">Register your building</h1>
+<main class="b-page b-page--mid">
+    <div class="b-page-head"><h1 class="b-page-title">Register your building</h1><p class="b-page-sub">Pin it once and get your Bari Code.</p></div>
     <div class="b-notice b-notice--warn" role="alert" th:if="${error}"><i class="bi bi-exclamation-triangle"></i><span th:text="${error}"></span></div>
     <form method="post" action="/building" class="b-stack">
         <div class="b-card">
