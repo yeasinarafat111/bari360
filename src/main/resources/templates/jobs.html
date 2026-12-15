@@ -6,14 +6,14 @@
 <main class="b-page">
     <th:block th:replace="~{fragments/page-header :: header('Jobs', ${asTechnician} ? 'Work customers asked you to do.' : 'Technicians you booked.', null)}"></th:block>
     <div class="b-card b-card--flush">
-        <th:block th:if="${#lists.isEmpty(jobs)}" th:replace="~{fragments/empty-state :: empty('tools', 'No jobs yet', 'Booked jobs will show up here.', 'Find a technician', '/technicians')}"></th:block>
-        <table class="b-table" th:unless="${#lists.isEmpty(jobs)}">
+        <th:block th:if="${#lists.isEmpty(jobs)}"><th:block th:replace="~{fragments/empty-state :: empty('tools', 'No jobs yet', 'Booked jobs will show up here.', 'Find a technician', '/technicians')}"></th:block></th:block>
+        <table class="b-table b-table--stack" th:unless="${#lists.isEmpty(jobs)}">
             <thead><tr><th scope="col" th:text="${asTechnician} ? 'Customer' : 'Technician'">Who</th><th scope="col">Job</th><th scope="col">Status</th></tr></thead>
             <tbody>
             <tr th:each="j : ${jobs}">
                 <td><strong th:text="${j.counterpart}">Name</strong><br><small th:text="${j.trade}">Trade</small></td>
-                <td th:text="${j.description}">Description</td>
-                <td><th:block th:replace="~{fragments/status :: job(${j.status})}"></th:block></td>
+                <td data-label="Job" th:text="${j.description}">Description</td>
+                <td data-label="Status"><th:block th:replace="~{fragments/status :: job(${j.status})}"></th:block></td>
             </tr>
             </tbody>
         </table>

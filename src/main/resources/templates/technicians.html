@@ -35,10 +35,10 @@
             <span th:text="${t.trade} + ' · ' + ${t.area}">Plumber · Mirpur</span>
             <span><i class="bi bi-star-fill"></i> <span th:text="${#numbers.formatDecimal(t.rating, 1, 1)}">4.5</span></span>
             <span>
-                <th:block th:if="${t.verified}" th:replace="~{fragments/badge :: status('success', 'Verified', 'patch-check')}"></th:block>
-                <th:block th:if="${t.demo}" th:replace="~{fragments/badge :: status('info', 'Demo', null)}"></th:block>
+                <th:block th:if="${t.verified}"><th:block th:replace="~{fragments/badge :: status('success', 'Verified', 'patch-check')}"></th:block></th:block>
+                <th:block th:if="${t.demo}"><th:block th:replace="~{fragments/badge :: status('info', 'Demo', null)}"></th:block></th:block>
             </span>
-            <a class="btn btn-primary btn-sm" th:href="@{/technicians/{id}/book(id=${t.id})}">Book</a>
+            <a class="btn btn-outline-primary btn-sm" th:href="@{/technicians/{id}/book(id=${t.id})}">Book</a>
         </div>
     </div>
 </main>
