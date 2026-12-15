@@ -103,6 +103,7 @@ class RentServiceTest {
         var view = service.thisMonth(LANDLORD);
         assertEquals("2026-12", view.month());
         assertEquals(1, view.due());
+        assertEquals(1, view.tenants());
         assertEquals(BigDecimal.ZERO, view.collected());
         assertEquals("Nadia", view.rows().get(0).tenantName());
         assertEquals("A1", view.rows().get(0).flatLabel());

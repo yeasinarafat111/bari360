@@ -18,7 +18,7 @@
     <section class="b-stats" aria-label="Summary">
         <th:block th:replace="~{fragments/stat-card :: stat('door-open', 'Flats', ${#lists.size(flats)}, null, null)}"></th:block>
         <th:block th:replace="~{fragments/stat-card :: stat('cash-stack', 'Rent per month', ${#numbers.formatDecimal(#aggregates.sum(flats.![monthlyRent]) ?: 0, 0, 'COMMA', 0, 'POINT')}, 'BDT', null)}"></th:block>
-        <th:block th:replace="~{fragments/stat-card :: stat('people', 'Tenants', null, null, 'Coming soon')}"></th:block>
+        <th:block th:replace="~{fragments/stat-card :: stat('people', 'Tenants', ${rent.tenants}, null, null)}"></th:block>
         <th:block th:replace="~{fragments/stat-card :: stat('calendar-check', 'Rent due', ${rent.due}, null, null)}"></th:block>
     </section>
 

@@ -10,7 +10,10 @@ public final class RentViews {
     public record LandlordRentRow(Long recordId, Long tenancyId, String tenantName, String flatLabel,
                                   String buildingName, BigDecimal amount, boolean paid, String paidOn) {}
 
-    public record LandlordRent(String month, int due, BigDecimal collected, List<LandlordRentRow> rows) {}
+    public record LandlordRent(String month, int due, BigDecimal collected, List<LandlordRentRow> rows) {
+        /** One row per approved tenant. */
+        public int tenants() { return rows.size(); }
+    }
 
     public record TenantRentRow(String month, BigDecimal amount, boolean paid, String paidOn) {}
 
