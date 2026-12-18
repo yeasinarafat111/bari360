@@ -47,6 +47,7 @@ NGINX
 fi
 
 echo "==> deploy hook: reload Nginx after every issue or renewal"
+mkdir -p /etc/letsencrypt/renewal-hooks/deploy
 install -m 755 "$HERE/certbot-deploy-hook.sh" /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
 
 EMAIL_ARGS=(--register-unsafely-without-email)
