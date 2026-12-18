@@ -21,7 +21,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -38,6 +40,7 @@ class ApplinkCallbackControllerTest {
     @Autowired CallbackEventRepository events;
     @MockitoSpyBean SubscriptionNotificationService notifications;
     @MockitoBean SmsCommandService smsCommands;
+    @Autowired @Qualifier("callbackExecutor") ThreadPoolTaskExecutor executor;
 
     String notify(String appId, String password, String phone, String status) {
         return "{\"applicationId\":" + (appId == null ? "null" : "\"" + appId + "\"")
@@ -46,8 +49,11 @@ class ApplinkCallbackControllerTest {
                 + "\",\"timeStamp\":\"20261215160000\",\"frequency\":\"daily\",\"version\":\"1.0\"}";
     }
 
+    /** Posts the body; the answer is checked by the caller, and the background work is finished before this returns. */
     ResultActions json(String path, String body) throws Exception {
-        return mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body));
+        var result = mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body));
+        CallbackExecutorSupport.drain(executor);
+        return result;
     }
 
     static void assertAck(ResultActions r) throws Exception {
@@ -72,6 +78,7 @@ class ApplinkCallbackControllerTest {
             assertAck(json("/subscription/notify", body));
         }
         assertAck(mvc.perform(post("/subscription/notify")));
+        CallbackExecutorSupport.drain(executor);
         assertTrue(subscriptions.findById(id).isEmpty());
         verify(notifications, never()).apply(any());
     }
@@ -140,6 +147,7 @@ class ApplinkCallbackControllerTest {
             assertAck(mvc.perform(post(path).contentType(MediaType.TEXT_PLAIN).content("hello")));
             assertAck(mvc.perform(post(path)));
         }
+        CallbackExecutorSupport.drain(executor);
         verify(smsCommands, never()).handle(any());
     }
 
@@ -165,5 +173,36 @@ class ApplinkCallbackControllerTest {
         }
         assertFalse(appender.list.isEmpty());
         appender.list.forEach(e -> assertFalse(e.getFormattedMessage().contains(props.password())));
+    }
+
+    @Test
+    void theAnswerGoesOutBeforeTheWorkIsDone() throws Exception {
+        var started = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        doAnswer(i -> {
+            started.countDown();
+            release.await(10, java.util.concurrent.TimeUnit.SECONDS); // the handler is slow
+            return null;
+        }).when(smsCommands).handle(any());
+        try {
+            String body = "{\"applicationId\":\"" + props.appId() + "\",\"sourceAddress\":\"tel:8801712345678\","
+                    + "\"message\":\"bari360 code\",\"requestId\":\"" + UUID.randomUUID() + "\"}";
+            assertAck(mvc.perform(post("/sms/receive").contentType(MediaType.APPLICATION_JSON).content(body)));
+            assertTrue(started.await(5, java.util.concurrent.TimeUnit.SECONDS)); // work began in the background...
+            assertEquals(1, release.getCount()); // ...and is still blocked, yet the HTTP answer already came back
+        } finally {
+            release.countDown();
+            CallbackExecutorSupport.drain(executor);
+        }
+        verify(smsCommands, times(1)).handle(any());
+    }
+
+    @Test
+    void aCrashInTheWorkNeverReachesApplink() throws Exception {
+        doThrow(new IllegalStateException("boom")).when(smsCommands).handle(any());
+        String body = "{\"applicationId\":\"" + props.appId() + "\",\"sourceAddress\":\"tel:8801712345678\","
+                + "\"message\":\"bari360 code\",\"requestId\":\"" + UUID.randomUUID() + "\"}";
+        assertAck(json("/sms/receive", body));
+        verify(smsCommands).handle(any());
     }
 }

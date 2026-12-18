@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Privacy')}"></head>
+<body class="b-body">
+<th:block th:replace="~{fragments/layout :: navbar('')}"></th:block>
+<main class="b-page b-page--mid">
+    <th:block th:replace="~{fragments/page-header :: header('Privacy', 'What we keep, why, and how to have it deleted.', null)}"></th:block>
+
+    <div class="b-card b-stack b-legal">
+        <section>
+            <h2>What we store</h2>
+            <ul>
+                <li><strong>You:</strong> your mobile number, your name and email if you give them, and whether you are a landlord, tenant or technician.</li>
+                <li><strong>Buildings:</strong> the building name, the address note, and the GPS point you pin with your phone.</li>
+                <li><strong>Tenancy:</strong> which flat a tenant asked for, and whether the landlord approved it.</li>
+                <li><strong>Rent records:</strong> month, amount and the date it was paid.</li>
+                <li><strong>Technicians:</strong> trade, verification status, rating, and the last 4 digits of the NID used to verify.</li>
+                <li><strong>Uploads:</strong> photos you attach to jobs or listings.</li>
+                <li><strong>Plan:</strong> your plan status, when it was last charged, and proof of your agreement (the words you agreed to, the time in Dhaka, and your number).</li>
+                <li><strong>Your SMS choice:</strong> a note if you texted <em>bari360 stop</em>.</li>
+            </ul>
+        </section>
+        <section>
+            <h2>What we do not keep</h2>
+            <p class="mb-0">Sign-in codes are stored only as a scrambled hash and expire in minutes. We do not keep the text of messages you send us, and our logs show phone numbers only as the last 3 digits. Your Applink password is never logged.</p>
+        </section>
+        <section>
+            <h2>Why</h2>
+            <p class="mb-0">Only to run Bari360: to sign you in, connect tenants with landlords, keep rent records, send the messages you expect, and charge the plan you agreed to. We do not sell your data or use it for advertising.</p>
+        </section>
+        <section>
+            <h2>Who sees it</h2>
+            <p class="mb-0">A landlord sees the tenants who asked to join their building. Tenants see the building name and address note. Applink and the mobile operator process your number to send texts and take the plan charge. We use one session cookie to keep you signed in.</p>
+        </section>
+        <section>
+            <h2>How to delete it</h2>
+            <ul>
+                <li>Stop the plan: <em>Stop plan</em> on the Plan page, or text <strong>bari360 unsub</strong> to 21213.</li>
+                <li>Stop texts: text <strong>bari360 stop</strong> to 21213.</li>
+                <li>Delete your account and records: ask <a href="/support">support</a> from the number you signed in with. We delete them within 30 days, except what we must keep to settle a charge.</li>
+            </ul>
+            <p th:if="${supportEmail != null or supportPhone != null}" class="mb-0 mt-2">
+                Contact:
+                <a th:if="${supportEmail != null}" th:href="'mailto:' + ${supportEmail}" th:text="${supportEmail}">support email</a>
+                <span th:if="${supportEmail != null and supportPhone != null}">or</span>
+                <a th:if="${supportPhone != null}" th:href="'tel:' + ${supportPhone}" th:text="${supportPhone}">support phone</a>
+            </p>
+        </section>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -30,9 +30,18 @@ Send these to 21213 from a registered number (replies go out as SMS):
 |---|---|---|
 | `bari360 code` | landlord | building name(s) and Bari Code(s) |
 | `bari360 rent` | tenant | this month's rent: due or paid |
+| `bari360 stop` (or `off`) | anyone | turns off every text except sign-in codes and replies to your own commands |
+| `bari360 start` | anyone | turns texts back on |
+| `bari360 unsub` | anyone; landlords also lose the plan | texts off, and a landlord's plan is unsubscribed through Applink (action 0) with an SMS confirmation |
 | `bari360 help` (or anything else) | anyone registered | the list of commands |
 
-Unknown numbers get "Sign up at <APP_BASE_URL> to use Bari360." Commands ignore case and extra spaces. To add a command, add one `SmsCommand` class in `sms/`.
+Unknown numbers get "Sign up at <APP_BASE_URL> to use Bari360." (except for stop, off, start and unsub, which work for every number). Commands ignore case and extra spaces. To add a command, add one `SmsCommand` class in `sms/`.
+
+## Opt-out, plan cancellation and legal pages
+- **Texts:** `bari360 stop` stores an opt-out for that number (table `sms_opt_outs`). `SmsSender` drops every notification to an opted-out number; sign-in codes and replies to the person's own command (including the stop and start answers) are always sent (`SmsKind.SIGN_IN`, `SmsKind.REPLY`).
+- **Plan:** landlords can stop the plan with the *Stop plan* button on `/plan` (a confirmation page comes first) or with `bari360 unsub`. Both call Applink Subscription with action `0`, go by the returned `subscriptionStatus`, update the local mirror and confirm by SMS. Starting again needs the consent tick again.
+- **Pages:** `/terms`, `/privacy` (what is stored, why, how to delete) and `/support` are public and linked from every footer and from the plan consent box. Set `SUPPORT_PHONE` and `SUPPORT_EMAIL` in `/etc/bari360/bari360.env` so `/support` shows them.
+- **Callbacks** are acknowledged with S1000 first and processed afterwards on a small bounded thread pool (2 to 4 threads, 200 queued); repeats are dropped by the dedupe table.
 
 ## Deploy to Azure
 Target: Ubuntu 24.04 VM (about 0.8 GB RAM + 2 GB swap). The app runs as a systemd service behind Nginx, with PostgreSQL on the same VM. Files are in `deploy/`.
@@ -98,6 +107,8 @@ It builds the jar, copies it over, restarts the service and checks `http://127.0
 - SMS delivery report: `https://172.197.222.180/sms/report`
 - SMS receive (MO): `https://172.197.222.180/sms/receive`
 - Subscription notification: `https://172.197.222.180/subscription/notify`
+
+**TODO: restrict the callback paths to Applink's source IPs** (in Nginx with `allow`/`deny`, or in the Azure network rules). Ask support@applink.com.bd for Applink's source IP ranges. Until then the callbacks rely on the `applicationId`/password check and on being idempotent.
 
 All three always answer `{"statusCode":"S1000","statusDetail":"Success"}`, ignore repeated deliveries (kept 7 days), and silently drop bad or malformed bodies.
 

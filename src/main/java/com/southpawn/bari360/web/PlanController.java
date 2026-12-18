@@ -72,6 +72,23 @@ public class PlanController {
         return "redirect:/plan";
     }
 
+    /** Step 1 of stopping: a page that asks "are you sure?". Nothing changes on GET. */
+    @GetMapping("/plan/stop")
+    public String confirmStop(HttpSession s) {
+        return currentUser.get(s, Role.LANDLORD).isEmpty() ? "redirect:/login" : "plan/stop";
+    }
+
+    @PostMapping("/plan/stop")
+    public String stop(HttpSession s, RedirectAttributes flash) {
+        var u = currentUser.get(s, Role.LANDLORD);
+        if (u.isEmpty()) return "redirect:/login";
+        switch (plans.stopPlanAndConfirm(u.get().id(), u.get().phone())) {
+            case STOPPED -> flash.addFlashAttribute("toastOk", "Your plan is stopped. We sent you an SMS to confirm.");
+            case FAILED -> flash.addFlashAttribute("toastError", "We could not stop your plan. Please try again in a minute.");
+        }
+        return "redirect:/plan";
+    }
+
     @GetMapping("/plan/blocked")
     public String blocked(HttpSession s) {
         return currentUser.get(s, Role.LANDLORD).isEmpty() ? "redirect:/login" : "plan/blocked";

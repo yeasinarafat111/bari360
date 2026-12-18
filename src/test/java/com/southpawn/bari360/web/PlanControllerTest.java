@@ -115,4 +115,40 @@ class PlanControllerTest {
         mvc.perform(get("/plan/blocked").sessionAttr(SessionUser.KEY, LANDLORD))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("Please top up your balance")));
     }
+
+    @Test
+    void stopPageAsksFirstAndChangesNothing() throws Exception {
+        mvc.perform(get("/plan/stop").sessionAttr(SessionUser.KEY, LANDLORD))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Stop your plan?")))
+                .andExpect(content().string(containsString("Yes, stop my plan")));
+        verify(plans, never()).stopPlanAndConfirm(anyLong(), anyString());
+    }
+
+    @Test
+    void confirmingStopsThePlanWithAToast() throws Exception {
+        when(plans.stopPlanAndConfirm(1L, "8801700000000")).thenReturn(SubscriptionService.StopResult.STOPPED);
+        mvc.perform(post("/plan/stop").sessionAttr(SessionUser.KEY, LANDLORD))
+                .andExpect(redirectedUrl("/plan"))
+                .andExpect(flash().attribute("toastOk", "Your plan is stopped. We sent you an SMS to confirm."));
+
+        when(plans.stopPlanAndConfirm(1L, "8801700000000")).thenReturn(SubscriptionService.StopResult.FAILED);
+        mvc.perform(post("/plan/stop").sessionAttr(SessionUser.KEY, LANDLORD))
+                .andExpect(flash().attribute("toastError", "We could not stop your plan. Please try again in a minute."));
+    }
+
+    @Test
+    void nonLandlordsCannotStopAPlan() throws Exception {
+        mvc.perform(get("/plan/stop").sessionAttr(SessionUser.KEY, TENANT)).andExpect(redirectedUrl("/login"));
+        mvc.perform(post("/plan/stop").sessionAttr(SessionUser.KEY, TENANT)).andExpect(redirectedUrl("/login"));
+        verify(plans, never()).stopPlanAndConfirm(anyLong(), anyString());
+    }
+
+    @Test
+    void anActivePlanShowsAStopButtonLeadingToTheConfirmationStep() throws Exception {
+        when(plans.view(1L)).thenReturn(new PlanView("REGISTERED", "Plan active", "success", true, false));
+        mvc.perform(get("/plan").sessionAttr(SessionUser.KEY, LANDLORD))
+                .andExpect(content().string(containsString("href=\"/plan/stop\"")))
+                .andExpect(content().string(containsString("Stop plan")));
+    }
 }

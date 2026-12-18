@@ -30,6 +30,8 @@ public class SubscriptionService {
 
     public enum StartResult { OTP_SENT, ALREADY_ACTIVE, TOO_SOON, CONSENT_REQUIRED, FAILED }
 
+    public enum StopResult { STOPPED, FAILED }
+
     public enum VerifyResult { ACTIVATED, PENDING, WRONG_OTP, TOO_MANY_ATTEMPTS, EXPIRED, FAILED }
 
     private final SubscriptionRepository subscriptions;
@@ -92,6 +94,31 @@ public class SubscriptionService {
             default:
                 return VerifyResult.FAILED; // keep the reference: the next verify reuses it
         }
+    }
+
+    /**
+     * Unsubscribes the landlord plan through Applink (action 0) and updates the mirror. Idempotent: it always asks
+     * Applink and goes by the returned subscriptionStatus, so "already unregistered" is also STOPPED.
+     */
+    @Transactional
+    public StopResult stopPlan(Long landlordId, String phone) {
+        var result = applink.unsubscribe(phone);
+        if (!result.unregistered()) return StopResult.FAILED; // keep the mirror: we do not know the plan ended
+        var now = clock.instant();
+        var sub = subscriptions.findById(landlordId).orElseGet(() -> blank(landlordId, phone));
+        sub.setStatus("UNREGISTERED");
+        sub.setStatusUpdatedAt(now);
+        sub.setLastConfirmedAt(now);
+        clearOtp(sub);
+        subscriptions.save(sub);
+        return StopResult.STOPPED;
+    }
+
+    /** The "Stop plan" button: stop, then confirm by SMS (a reply to the landlord's own request, so opt-out does not hide it). */
+    public StopResult stopPlanAndConfirm(Long landlordId, String phone) {
+        var result = stopPlan(landlordId, phone);
+        if (result == StopResult.STOPPED) SmsSender.quietly(sms, phone, MessageTemplates.planStopped(), SmsKind.REPLY);
+        return result;
     }
 
     @Transactional(readOnly = true)

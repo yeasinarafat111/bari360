@@ -129,4 +129,34 @@ class ApplinkClientRetryTest {
         assertEquals(5_000, ApplinkClientImpl.CONNECT_TIMEOUT_MS);
         assertEquals(15_000, ApplinkClientImpl.READ_TIMEOUT_MS);
     }
+
+    @Test
+    void unsubscribeSendsActionZeroAndReadsTheStatusIgnoringTheTrailingDot() {
+        responses.add("{\"version\":\"1.0\",\"statusCode\":\"S1000\",\"statusDetail\":\"not registered\",\"subscriptionStatus\":\"UNREGISTERED.\"}");
+        var r = client.unsubscribe("8801712345678");
+        assertTrue(r.unregistered());
+        assertEquals(1, calls.get());
+    }
+
+    @Test
+    void unsubscribeThatLeavesThemRegisteredIsNotSuccess() {
+        responses.add("{\"statusCode\":\"S1000\",\"statusDetail\":\"ok\",\"subscriptionStatus\":\"REGISTERED\"}");
+        var r = client.unsubscribe("8801712345678");
+        assertTrue(r.ok());
+        assertFalse(r.unregistered());
+    }
+
+    @Test
+    void unsubscribeIsRetriedOnATransientCodeAndFailsOnAnErrorCode() {
+        responses.add(code("E1601"));
+        responses.add("{\"statusCode\":\"S1000\",\"subscriptionStatus\":\"UNREGISTERED\"}");
+        assertTrue(client.unsubscribe("8801712345678").unregistered());
+        assertEquals(2, calls.get());
+
+        calls.set(0);
+        responses.clear();
+        responses.add(code("E1313"));
+        assertFalse(client.unsubscribe("8801712345678").unregistered());
+        assertEquals(1, calls.get());
+    }
 }

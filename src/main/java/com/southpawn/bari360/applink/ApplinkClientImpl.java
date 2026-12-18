@@ -134,4 +134,20 @@ public class ApplinkClientImpl implements ApplinkClient {
             return null;
         }
     }
+
+    @Override
+    public SubscriptionActionResult unsubscribe(String msisdn) {
+        try {
+            var body = new SubscriptionActionRequest(props.appId(), props.password(), tel(msisdn), "0");
+            // Unregistering twice ends in the same state, so transport errors and transient codes may be retried.
+            var r = retry.call(() -> post("/subscription/send", body, SubscriptionActionResponse.class),
+                    SubscriptionActionResponse::statusCode, ApplinkClientImpl::transport);
+            String code = r == null || r.statusCode() == null ? FAILED : r.statusCode();
+            log.info("subscription/send action=0 status={}", code);
+            return new SubscriptionActionResult(code, r == null ? null : r.subscriptionStatus());
+        } catch (Exception e) {
+            log.warn("subscription/send failed: {}", e.getClass().getSimpleName());
+            return new SubscriptionActionResult(FAILED, null);
+        }
+    }
 }

@@ -1,8 +1,11 @@
 package com.southpawn.bari360.sms;
 
 import com.southpawn.bari360.applink.MessageTemplates;
+import com.southpawn.bari360.applink.SmsKind;
 import com.southpawn.bari360.applink.SmsSender;
 import com.southpawn.bari360.applink.dto.SmsReceive;
+import com.southpawn.bari360.auth.Role;
+import com.southpawn.bari360.auth.User;
 import com.southpawn.bari360.auth.UserRepository;
 import java.util.List;
 import java.util.Locale;
@@ -36,7 +39,8 @@ public class SmsCommandService {
     public SmsCommandService(UserRepository users, List<SmsCommand> commands, SmsSender sms, RecentRequests recent,
                              @Value("${bari360.app-url:http://localhost:8080}") String appUrl) {
         this.users = users;
-        this.commands = commands.stream().collect(Collectors.toMap(SmsCommand::name, Function.identity()));
+        this.commands = commands.stream().flatMap(c -> c.names().stream().map(n -> Map.entry(n, c)))
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         this.fallback = this.commands.get(HelpCommand.NAME);
         this.sms = sms;
         this.recent = recent;
@@ -48,16 +52,28 @@ public class SmsCommandService {
         try {
             String phone = phoneOf(mo.sourceAddress());
             if (phone == null || !recent.firstTime(mo.requestId())) return;
-            SmsSender.quietly(sms, phone, replyFor(phone, mo.message()));
+            SmsSender.quietly(sms, phone, replyFor(phone, mo.message()), SmsKind.REPLY); // a reply to their own command
         } catch (RuntimeException e) {
             log.warn("sms command failed: {}", e.getClass().getSimpleName());
         }
     }
 
     private String replyFor(String phone, String message) {
+        String name = commandName(message);
         var sender = users.findByPhone(phone);
-        if (sender.isEmpty()) return MessageTemplates.signUpPrompt(appUrl);
-        return commands.getOrDefault(commandName(message), fallback).reply(sender.get());
+        if (sender.isEmpty()) {
+            var command = commands.get(name);
+            if (command != null && command.openToUnknown()) return command.reply(unsaved(phone));
+            return MessageTemplates.signUpPrompt(appUrl);
+        }
+        return commands.getOrDefault(name, fallback).reply(sender.get());
+    }
+
+    private static User unsaved(String phone) {
+        var u = new User();
+        u.setPhone(phone);
+        u.setRole(Role.TENANT); // never saved; only the phone matters
+        return u;
     }
 
     /** "  BARI360   Code " -> "code"; the keyword is optional, case never matters. */

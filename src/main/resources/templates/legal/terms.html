@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Terms of use')}"></head>
+<body class="b-body">
+<th:block th:replace="~{fragments/layout :: navbar('')}"></th:block>
+<main class="b-page b-page--mid">
+    <th:block th:replace="~{fragments/page-header :: header('Terms of use', 'The short version, in plain words.', null)}"></th:block>
+
+    <div class="b-card b-stack b-legal">
+        <section>
+            <h2>What Bari360 is</h2>
+            <p class="mb-0">Bari360 helps landlords and tenants in Dhaka keep a rental building in order: a Bari Code for the building, tenant requests, rent records and reminders, and a directory of technicians. It is run by team SouthPawn.</p>
+        </section>
+        <section>
+            <h2>Your account</h2>
+            <p class="mb-0">You sign in with your mobile number and an SMS code. Keep your phone safe and give us true details. You are responsible for what is done with your number.</p>
+        </section>
+        <section>
+            <h2>The landlord plan and its price</h2>
+            <ul>
+                <li>The plan costs <strong>BDT 3 per day</strong>, charged to your mobile balance through Applink (Banglalink).</li>
+                <li>We only start it after you tick the agreement box and enter the code we text you.</li>
+                <li>If your balance is too low, the plan pauses until you top up.</li>
+                <li><strong>Stop any time:</strong> press <em>Stop plan</em> on the Plan page, or text <strong>bari360 unsub</strong> to 21213. Charging ends at once and we text you to confirm.</li>
+            </ul>
+        </section>
+        <section>
+            <h2>Text messages</h2>
+            <p class="mb-0">We text you sign-in codes, tenancy and job updates, plan messages and rent reminders. Text <strong>bari360 stop</strong> to 21213 to turn off everything except sign-in codes you ask for, and <strong>bari360 start</strong> to turn it back on.</p>
+        </section>
+        <section>
+            <h2>Rent and technicians</h2>
+            <p class="mb-0">Bari360 keeps records and sends reminders. It does not take rent payments. Technicians are listed after a basic check, but the work and the price are between you and the technician.</p>
+        </section>
+        <section>
+            <h2>Fair use</h2>
+            <p class="mb-0">Do not enter false buildings or details, send spam through the app, or try to get into other people's accounts. We may close accounts that do.</p>
+        </section>
+        <section>
+            <h2>Questions</h2>
+            <p class="mb-0">See <a href="/privacy">how we handle your data</a> or <a href="/support">contact support</a>.</p>
+        </section>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

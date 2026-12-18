@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
+import com.southpawn.bari360.applink.SmsKind;
 import com.southpawn.bari360.applink.SmsSender;
 import java.time.Clock;
 import java.time.Duration;
@@ -31,7 +32,7 @@ class SignInServiceTest {
     @BeforeEach
     void setUp() {
         service = serviceAt(NOW);
-        when(sms.send(anyString(), anyString())).thenReturn(true);
+        when(sms.send(anyString(), anyString(), any())).thenReturn(true);
         when(users.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
     }
 
@@ -45,7 +46,7 @@ class SignInServiceTest {
         when(codes.save(any(SignInCode.class))).thenAnswer(i -> saved[0] = i.getArgument(0));
         assertEquals(SignInService.Result.SENT, service.requestCode("01712345678"));
         var text = ArgumentCaptor.forClass(String.class);
-        verify(sms).send(eq(PHONE), text.capture());
+        verify(sms).send(eq(PHONE), text.capture(), eq(SmsKind.SIGN_IN));
         Matcher m = Pattern.compile("\\b(\\d{6})\\b").matcher(text.getValue());
         assertTrue(m.find());
         return m.group(1);
@@ -79,7 +80,7 @@ class SignInServiceTest {
     void failedSmsDeletesTheCode() {
         when(codes.findById(PHONE)).thenReturn(Optional.empty());
         when(codes.save(any(SignInCode.class))).thenAnswer(i -> i.getArgument(0));
-        when(sms.send(anyString(), anyString())).thenReturn(false);
+        when(sms.send(anyString(), anyString(), any())).thenReturn(false);
         assertEquals(SignInService.Result.SEND_FAILED, service.requestCode(PHONE));
         verify(codes).delete(any(SignInCode.class));
     }
