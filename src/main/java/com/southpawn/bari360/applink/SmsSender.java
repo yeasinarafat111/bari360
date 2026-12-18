@@ -13,12 +13,17 @@ public interface SmsSender {
 
     /** For notifications: a failed SMS is logged (never the phone number or text) and never breaks the user action. */
     static boolean quietly(SmsSender sender, String phone, String text) {
-        return quietly(sender, phone, text, SmsKind.NOTIFICATION);
+        return quietly(phone, () -> sender.send(phone, text));
     }
 
+    /** Same, for a sign-in code or a reply (see SmsKind). */
     static boolean quietly(SmsSender sender, String phone, String text, SmsKind kind) {
+        return quietly(phone, () -> sender.send(phone, text, kind));
+    }
+
+    private static boolean quietly(String phone, java.util.function.BooleanSupplier send) {
         try {
-            if (phone != null && sender.send(phone, text, kind)) return true;
+            if (phone != null && send.getAsBoolean()) return true;
             org.slf4j.LoggerFactory.getLogger(SmsSender.class).warn("notification SMS was not sent");
         } catch (RuntimeException e) {
             org.slf4j.LoggerFactory.getLogger(SmsSender.class).warn("notification SMS failed: {}", e.getClass().getSimpleName());
