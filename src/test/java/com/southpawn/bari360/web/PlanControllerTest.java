@@ -2,6 +2,7 @@ package com.southpawn.bari360.web;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -58,14 +59,29 @@ class PlanControllerTest {
         mvc.perform(post("/plan/start").sessionAttr(SessionUser.KEY, TENANT)).andExpect(redirectedUrl("/login"));
         mvc.perform(post("/plan/verify").param("otp", "123456").sessionAttr(SessionUser.KEY, TENANT))
                 .andExpect(redirectedUrl("/login"));
-        verify(plans, never()).startPlan(anyLong(), anyString());
+        verify(plans, never()).startPlan(anyLong(), anyString(), anyBoolean());
     }
 
     @Test
     void startRedirectsBackWithAToast() throws Exception {
-        when(plans.startPlan(1L, "8801700000000")).thenReturn(StartResult.OTP_SENT);
-        mvc.perform(post("/plan/start").sessionAttr(SessionUser.KEY, LANDLORD))
+        when(plans.startPlan(1L, "8801700000000", true)).thenReturn(StartResult.OTP_SENT);
+        mvc.perform(post("/plan/start").param("consent", "true").sessionAttr(SessionUser.KEY, LANDLORD))
                 .andExpect(redirectedUrl("/plan")).andExpect(flash().attribute("toastOk", "We sent a code to your phone."));
+    }
+
+    @Test
+    void startWithoutTheTickIsRefusedWithAClearMessage() throws Exception {
+        when(plans.startPlan(1L, "8801700000000", false)).thenReturn(StartResult.CONSENT_REQUIRED);
+        mvc.perform(post("/plan/start").sessionAttr(SessionUser.KEY, LANDLORD))
+                .andExpect(redirectedUrl("/plan"))
+                .andExpect(flash().attribute("toastError", "Tick the box to agree to the daily charge, then try again."));
+    }
+
+    @Test
+    void planPageShowsTheConsentCheckboxWithTheExactWording() throws Exception {
+        mvc.perform(get("/plan").sessionAttr(SessionUser.KEY, LANDLORD))
+                .andExpect(content().string(containsString("name=\"consent\"")))
+                .andExpect(content().string(containsString("I agree to be charged BDT 3 per day from my mobile balance")));
     }
 
     @Test
