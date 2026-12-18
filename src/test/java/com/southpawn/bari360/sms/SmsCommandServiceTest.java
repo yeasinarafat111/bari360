@@ -1,10 +1,12 @@
 package com.southpawn.bari360.sms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 import com.southpawn.bari360.applink.MessageTemplates;
+import com.southpawn.bari360.applink.SmsKind;
 import com.southpawn.bari360.applink.SmsSender;
 import com.southpawn.bari360.applink.dto.SmsReceive;
 import com.southpawn.bari360.auth.Role;
@@ -29,6 +31,7 @@ class SmsCommandServiceTest {
     static SmsCommand command(String name, String reply) {
         SmsCommand c = mock(SmsCommand.class);
         when(c.name()).thenReturn(name);
+        when(c.names()).thenReturn(List.of(name));
         when(c.reply(org.mockito.ArgumentMatchers.any())).thenReturn(reply);
         return c;
     }
@@ -39,7 +42,7 @@ class SmsCommandServiceTest {
         u.setPhone(PHONE);
         u.setRole(Role.LANDLORD);
         when(users.findByPhone(PHONE)).thenReturn(Optional.of(u));
-        when(sms.send(anyString(), anyString())).thenReturn(true);
+        when(sms.send(anyString(), anyString(), any())).thenReturn(true);
         return u;
     }
 
@@ -53,8 +56,8 @@ class SmsCommandServiceTest {
         service.handle(mo("bari360 code", "1"));
         service.handle(mo("  BARI360    Rent  ", "2"));
         service.handle(mo("Code", "3"));
-        verify(sms, times(2)).send(PHONE, "CODE-REPLY");
-        verify(sms).send(PHONE, "RENT-REPLY");
+        verify(sms, times(2)).send(PHONE, "CODE-REPLY", SmsKind.REPLY);
+        verify(sms).send(PHONE, "RENT-REPLY", SmsKind.REPLY);
     }
 
     @Test
@@ -64,15 +67,15 @@ class SmsCommandServiceTest {
         service.handle(mo("bari360", "2"));
         service.handle(mo("what is my balance", "3"));
         service.handle(mo(null, "4"));
-        verify(sms, times(4)).send(PHONE, "HELP-REPLY");
+        verify(sms, times(4)).send(PHONE, "HELP-REPLY", SmsKind.REPLY);
     }
 
     @Test
     void anUnknownSenderIsToldToSignUpAndGetsNoData() {
         when(users.findByPhone(PHONE)).thenReturn(Optional.empty());
-        when(sms.send(anyString(), anyString())).thenReturn(true);
+        when(sms.send(anyString(), anyString(), any())).thenReturn(true);
         service.handle(mo("bari360 code", "1"));
-        verify(sms).send(PHONE, "Sign up at https://bari360.example to use Bari360.");
+        verify(sms).send(PHONE, "Sign up at https://bari360.example to use Bari360.", SmsKind.REPLY);
         verify(code, never()).reply(org.mockito.ArgumentMatchers.any());
         verify(rent, never()).reply(org.mockito.ArgumentMatchers.any());
     }
@@ -82,7 +85,7 @@ class SmsCommandServiceTest {
         known();
         service.handle(mo("bari360 code", "same"));
         service.handle(mo("bari360 code", "same"));
-        verify(sms, times(1)).send(anyString(), anyString());
+        verify(sms, times(1)).send(anyString(), anyString(), any());
     }
 
     @Test
@@ -96,13 +99,13 @@ class SmsCommandServiceTest {
     void neverEchoesWhatThePersonSent() {
         known();
         service.handle(mo("bari360 <script>alert(1)</script>", "1"));
-        verify(sms).send(PHONE, "HELP-REPLY");
+        verify(sms).send(PHONE, "HELP-REPLY", SmsKind.REPLY);
     }
 
     @Test
     void aFailingSmsOrCommandNeverEscapes() {
         known();
-        when(sms.send(anyString(), anyString())).thenThrow(new IllegalStateException("boom"));
+        when(sms.send(anyString(), anyString(), any())).thenThrow(new IllegalStateException("boom"));
         service.handle(mo("bari360 code", "1"));
         when(code.reply(org.mockito.ArgumentMatchers.any())).thenThrow(new IllegalStateException("boom"));
         service.handle(mo("bari360 code", "2"));
@@ -121,5 +124,27 @@ class SmsCommandServiceTest {
     void helpTextListsEveryCommand() {
         String text = MessageTemplates.helpText();
         for (String c : new String[]{"bari360 code", "bari360 rent", "bari360 help"}) assertEquals(true, text.contains(c));
+    }
+
+    @Test
+    void stopAndStartWorkForANumberThatNeverSignedUp() {
+        var stop = mock(SmsCommand.class);
+        when(stop.name()).thenReturn("stop");
+        when(stop.names()).thenReturn(List.of("stop", "off"));
+        when(stop.openToUnknown()).thenReturn(true);
+        when(stop.reply(org.mockito.ArgumentMatchers.any())).thenReturn("STOPPED");
+        var svc = new SmsCommandService(users, List.of(stop, help), sms, new RecentRequests(), "https://bari360.example");
+        when(users.findByPhone(PHONE)).thenReturn(Optional.empty());
+        when(sms.send(anyString(), anyString(), any())).thenReturn(true);
+
+        svc.handle(mo("bari360 stop", "1"));
+        svc.handle(mo("OFF", "2"));
+        verify(sms, times(2)).send(PHONE, "STOPPED", SmsKind.REPLY);
+        var sender = org.mockito.ArgumentCaptor.forClass(User.class);
+        verify(stop, times(2)).reply(sender.capture());
+        assertEquals(PHONE, sender.getValue().getPhone());
+
+        svc.handle(mo("bari360 help", "3")); // everything else still gets the sign-up prompt
+        verify(sms).send(PHONE, "Sign up at https://bari360.example to use Bari360.", SmsKind.REPLY);
     }
 }

@@ -1,6 +1,7 @@
 package com.southpawn.bari360.auth;
 
 import com.southpawn.bari360.applink.MessageTemplates;
+import com.southpawn.bari360.applink.SmsKind;
 import com.southpawn.bari360.applink.SmsSender;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -64,7 +65,7 @@ public class SignInService {
         sc.setAttempts(0);
         codes.save(sc);
         codeLog.issued(phone, code);
-        if (!sms.send(phone, MessageTemplates.signInCode(code))) {
+        if (!sms.send(phone, MessageTemplates.signInCode(code), SmsKind.SIGN_IN)) {
             codes.delete(sc);
             return Result.SEND_FAILED;
         }

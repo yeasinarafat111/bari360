@@ -59,7 +59,16 @@ public final class MessageTemplates {
     }
 
     public static String helpText() {
-        return "Bari360 commands: bari360 code (landlords: your Bari Code), bari360 rent (tenants: this month's rent), bari360 help.";
+        return "Bari360 commands: bari360 code (landlords: your Bari Code), bari360 rent (tenants: this month's rent), "
+                + "bari360 stop / bari360 start (SMS off / on), bari360 unsub (landlords: end your plan), bari360 help.";
+    }
+
+    public static String optedOut() {
+        return "Bari360 will stop texting you. Sign-in codes still work. Send bari360 start to turn texts back on.";
+    }
+
+    public static String optedIn() {
+        return "Bari360 texts are back on. Send bari360 stop to turn them off.";
     }
 
     public static String landlordsOnly() {
