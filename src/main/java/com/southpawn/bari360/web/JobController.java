@@ -4,6 +4,7 @@ import com.southpawn.bari360.auth.Role;
 import com.southpawn.bari360.auth.SessionUser;
 import com.southpawn.bari360.auth.User;
 import com.southpawn.bari360.auth.UserRepository;
+import com.southpawn.bari360.payment.PaymentCardService;
 import com.southpawn.bari360.technician.*;
 import jakarta.servlet.http.HttpSession;
 import java.math.BigDecimal;
@@ -23,9 +24,12 @@ public class JobController {
     private final TechnicianRepository technicians;
     private final UserRepository users;
     private final CurrentUser currentUser;
+    private final PaymentCardService paymentCards;
 
     public JobController(TechnicianService technicianService, JobWorkflowService workflow,
-                         TechnicianRepository technicians, UserRepository users, CurrentUser currentUser) {
+                         TechnicianRepository technicians, UserRepository users, CurrentUser currentUser,
+                         PaymentCardService paymentCards) {
+        this.paymentCards = paymentCards;
         this.technicianService = technicianService;
         this.workflow = workflow;
         this.technicians = technicians;
@@ -81,6 +85,8 @@ public class JobController {
                 .filter(e -> e.getKind() == EvidenceKind.EXTRA_WORK || e.getKind() == EvidenceKind.AC_GAUGE).toList());
         model.addAttribute("canCancel", JobStateMachine.canTransition(job.getStatus(), JobStatus.CANCELLED));
         model.addAttribute("isAcJob", tech != null && tech.offersTrade("AC"));
+        model.addAttribute("paymentCards", paymentCards.cardsFor(job, u.id()));
+        model.addAttribute("payPrimary", job.getStatus() == JobStatus.ACCEPTED);
         return "jobs/detail";
     }
 

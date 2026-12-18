@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+<!--/* Admin sub-navigation. Use: ~{fragments/admin-tabs :: tabs('payments')}  (payments | disputes | payouts) */-->
+<nav th:fragment="tabs(active)" class="b-actions mb-4" aria-label="Admin">
+    <a class="btn btn-sm btn-outline-primary" href="/admin/payments" th:classappend="${active == 'payments'} ? 'active'"><i class="bi bi-cash-coin"></i>Payments to confirm</a>
+    <a class="btn btn-sm btn-outline-primary" href="/admin/disputes" th:classappend="${active == 'disputes'} ? 'active'"><i class="bi bi-flag"></i>Disputes</a>
+    <a class="btn btn-sm btn-outline-primary" href="/admin/payouts" th:classappend="${active == 'payouts'} ? 'active'"><i class="bi bi-send-check"></i>Payouts due</a>
+</nav>
+</body>
+</html>

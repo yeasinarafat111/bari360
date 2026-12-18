@@ -26,6 +26,23 @@ bari360:
   support:
     phone: ${SUPPORT_PHONE:}
     email: ${SUPPORT_EMAIL:}
+  staff:   # comma separated phones (01XXXXXXXXX or 8801XXXXXXXXX); the role is applied at sign-in
+    admin-phones: ${BARI360_ADMIN_PHONES:},${ADMIN_PHONE:}
+    inspector-phones: ${BARI360_INSPECTOR_PHONES:}
+  pay:     # where customers pay Bari360, and what Bari360 keeps per trade (percent)
+    bank-name: ${BARI360_PAY_BANK_NAME:}
+    bank-account-name: ${BARI360_PAY_BANK_ACCOUNT_NAME:}
+    bank-account-number: ${BARI360_PAY_BANK_ACCOUNT_NUMBER:}
+    bank-branch: ${BARI360_PAY_BANK_BRANCH:}
+    bkash: ${BARI360_PAY_BKASH:}
+    default-commission: ${BARI360_COMMISSION_DEFAULT:10}
+    commission:
+      ac: ${BARI360_COMMISSION_AC:10}
+      plumber: ${BARI360_COMMISSION_PLUMBER:5}
+      electrician: ${BARI360_COMMISSION_ELECTRICIAN:8}
+      lift: ${BARI360_COMMISSION_LIFT:12}
+      cctv: ${BARI360_COMMISSION_CCTV:10}
+      solar: ${BARI360_COMMISSION_SOLAR:15}
 
 # Only /actuator/health is exposed, in every profile.
 management:

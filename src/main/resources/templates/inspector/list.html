@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Inspections')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: adminNavbar('inspections')}"></th:block>
+<main class="b-page b-page--mid">
+    <th:block th:replace="~{fragments/page-header :: header('Inspections', 'Disputed jobs assigned to you.', null)}"></th:block>
+    <th:block th:if="${#lists.isEmpty(rows)}"><div class="b-card"><th:block th:replace="~{fragments/empty-state :: empty('clipboard-check', 'No inspections assigned', 'When admin assigns you a disputed job it will appear here.', null, null)}"></th:block></div></th:block>
+    <div class="b-stack">
+        <div class="b-card" th:each="r : ${rows}">
+            <h2><span th:text="${r.trade}">AC</span> job #<span th:text="${r.jobId}">1</span></h2>
+            <p class="mb-2" th:text="${r.reason}">Reason</p>
+            <p class="text-muted" th:text="${r.customer} + ' vs ' + ${r.technician} + ' · ' + ${r.amount}">names</p>
+            <a class="btn btn-outline-primary" th:href="@{/disputes/{id}/inspection(id=${r.id})}"><i class="bi bi-clipboard-check"></i>Open checklist</a>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>

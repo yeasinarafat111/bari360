@@ -248,6 +248,9 @@
         </div>
     </div>
 
+    <!-- Payments -->
+    <th:block th:replace="~{fragments/payment-card :: cards(${paymentCards}, ${job.id}, ${payPrimary})}"></th:block>
+
     <!-- Cancel job -->
     <form method="post" th:action="@{/jobs/{id}/cancel(id=${job.id})}" th:if="${canCancel}">
         <button class="btn btn-outline-primary btn-sm"><i class="bi bi-x-circle"></i>Cancel job</button>

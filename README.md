@@ -43,6 +43,14 @@ Unknown numbers get "Sign up at <APP_BASE_URL> to use Bari360." (except for stop
 - **Pages:** `/terms`, `/privacy` (what is stored, why, how to delete) and `/support` are public and linked from every footer and from the plan consent box. Set `SUPPORT_PHONE` and `SUPPORT_EMAIL` in `/etc/bari360/bari360.env` so `/support` shows them.
 - **Callbacks** are acknowledged with S1000 first and processed afterwards on a small bounded thread pool (2 to 4 threads, 200 queued); repeats are dropped by the dedupe table.
 
+## Service payments, disputes and payouts
+- **Flow:** the technician accepts a job and quotes a price, which creates a payment (`AWAITING_PAYMENT`). The customer pays Bari360 by bank transfer or bKash and sends the transaction reference; an admin checks it and confirms (`PAID_HELD`, both sides get an SMS). When the customer closes the job (`CLOSED`) the money is held for 3 days. Approved extra work is a second payment. An hourly job (`HoldReleaseScheduler`) moves held payments past their date, with no open dispute, to `RELEASE_DUE`; the admin pays the technician (minus commission) from `/admin/payouts` and enters the transfer reference (`RELEASED`).
+- **Disputes:** within 3 days of closing the customer can open a dispute with a reason and photos. Admin assigns an inspector (`/admin/disputes`), who fills the per-trade checklist at `/inspector`. Technician right: `RELEASE_DUE`. Technician wrong: `REFUNDED` (admin records the transfer) or `REDO_ORDERED` (a free redo job for another verified technician; the money is released to them when the redo job is closed). The original technician loses the dispute (a strike in the trust score through `Job.disputeLost`) and gets a mandatory training record.
+- **Audit:** every state change goes through `PaymentLedger` and is written to `payment_events` (who, when, from, to, note). Money is `BigDecimal`.
+- **Gateway:** `PaymentGateway` (initiate, verify) has one implementation, `ManualPaymentGateway`. An online gateway can be added later as a second implementation; the job page already shows a disabled "coming soon" option.
+- **Staff:** `BARI360_ADMIN_PHONES` (plus `ADMIN_PHONE`) and `BARI360_INSPECTOR_PHONES` decide who is admin or inspector at sign-in. Technicians add their payout details at `/technician/profile`; the number is masked everywhere except for admin.
+- **Config:** see `deploy/bari360.env.example` (`BARI360_PAY_BANK_*`, `BARI360_PAY_BKASH`, `BARI360_UPLOAD_DIR` (photos, shared with technician documents), commission per trade). On an existing PostgreSQL database `SchemaUpgrade` drops the old enum CHECK constraints (users role, jobs status, technician verification status, evidence kind) at startup so the new values are accepted.
+
 ## Deploy to Azure
 Target: Ubuntu 24.04 VM (about 0.8 GB RAM + 2 GB swap). The app runs as a systemd service behind Nginx, with PostgreSQL on the same VM. Files are in `deploy/`.
 

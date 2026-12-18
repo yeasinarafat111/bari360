@@ -13,3 +13,6 @@ spring:
 
 bari360:
   plan-check: false   # dev: skip the landlord plan check
+  staff:   # dev: sign in with these numbers to try the admin and inspector pages
+    admin-phones: '01000000001'
+    inspector-phones: '01000000002'

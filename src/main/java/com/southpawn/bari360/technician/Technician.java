@@ -59,6 +59,14 @@ public class Technician {
     private int evidenceCompleteJobs;
     private double trustScore = 5.0;
 
+    /** BANK or BKASH. Where Bari360 pays this technician. Shown in full to admin only. */
+    @Enumerated(EnumType.STRING)
+    private PayoutMethod payoutMethod;
+
+    private String payoutBankName;
+
+    private String payoutAccount;
+
     public List<String> tradeList() {
         String source = (trades != null && !trades.isBlank()) ? trades : trade;
         if (source == null || source.isBlank()) return List.of();

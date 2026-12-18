@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+<!--/* The payment cards on a job page: a timeline per payment, the Pay securely card for the person who pays,
+   and Report a problem inside the 3-day window. cards = PaymentCardService.cardsFor(...), jobId = the job id.
+   primary = true when the pay button may be the one primary button on the page.
+   Use: ~{fragments/payment-card :: cards(${paymentCards}, ${job.id}, ${payPrimary})} */-->
+<th:block th:fragment="cards(cards, jobId, primary)">
+        <section class="b-card" th:each="pay, ps : ${cards}" th:attr="aria-labelledby='pay-h-' + ${pay.id}">
+            <div class="b-card-head p-0 border-0">
+                <h2 th:id="'pay-h-' + ${pay.id}" class="mb-0"><i class="bi bi-shield-lock"></i> <span th:text="${pay.title}">Job payment</span> <span th:text="${pay.amount}">BDT 0</span></h2>
+            </div>
+            <div class="mt-3"><th:block th:replace="~{fragments/payment-timeline :: timeline(${pay.steps})}"></th:block></div>
+
+            <div th:if="${pay.canPay}" class="mt-4">
+                <h3 class="h5">Pay securely</h3>
+                <p class="text-muted">Bari360 holds your money and pays the technician 3 days after you close the job.</p>
+                <div class="b-pay-option b-pay-option--disabled" aria-disabled="true">
+                    <i class="bi bi-credit-card-2-front"></i><i class="bi bi-lock"></i>
+                    <span>Online card and mobile payment - coming soon</span>
+                </div>
+                <div class="b-pay-option">
+                    <h3><i class="bi bi-bank"></i>Pay by bank transfer or bKash to Bari360</h3>
+                    <div class="b-notice b-notice--warn" th:unless="${pay.bankOrBkashConfigured}"><i class="bi bi-exclamation-circle"></i><span>Payment details are not set up yet. Please contact support.</span></div>
+                    <th:block th:if="${pay.bankOrBkashConfigured}">
+                        <div th:each="ch : ${pay.channels}">
+                            <strong th:text="${ch.title}">Bank transfer</strong>
+                            <dl class="b-kv"><th:block th:each="ln : ${ch.lines}"><dt th:text="${ln.label}">Label</dt><dd th:text="${ln.value}">Value</dd></th:block></dl>
+                        </div>
+                        <p>Write this code in the transfer note: <span class="b-code" th:text="${pay.paymentCode}">B360-00001</span></p>
+                        <form method="post" th:action="@{/jobs/{id}/payments/{p}/reference(id=${jobId}, p=${pay.id})}">
+                            <th:block th:replace="~{fragments/form-field :: field('method-' + ${pay.id}, 'How did you pay?', ~{::methodInput}, null, null)}">
+                                <select th:fragment="methodInput" class="form-select" th:id="'method-' + ${pay.id}" name="method" required>
+                                    <option value="BANK">Bank transfer</option>
+                                    <option value="BKASH">bKash</option>
+                                </select>
+                            </th:block>
+                            <div class="mt-3">
+                                <th:block th:replace="~{fragments/form-field :: field('ref-' + ${pay.id}, 'Transaction reference', ~{::refInput}, 'The transaction ID from your bank or bKash message.', null)}">
+                                    <input th:fragment="refInput" class="form-control" th:id="'ref-' + ${pay.id}" name="reference" maxlength="40" autocomplete="off" required>
+                                </th:block>
+                            </div>
+                            <button class="btn w-100 mt-3" th:classappend="${primary and ps.first} ? 'btn-primary' : 'btn-outline-primary'"><i class="bi bi-send"></i>I have paid</button>
+                        </form>
+                    </th:block>
+                </div>
+            </div>
+
+            <div th:if="${pay.canDispute}" class="mt-4">
+                <button class="btn btn-outline-primary" type="button" data-bs-toggle="collapse" th:attr="data-bs-target='#dispute-' + ${pay.id}"><i class="bi bi-flag"></i>Report a problem</button>
+                <div class="collapse mt-3" th:id="'dispute-' + ${pay.id}">
+                    <p class="text-muted">You can report a problem until <strong th:text="${pay.disputeUntil}">date</strong>. The money stays on hold and an inspector will visit.</p>
+                    <form method="post" enctype="multipart/form-data" th:action="@{/jobs/{id}/payments/{p}/dispute(id=${jobId}, p=${pay.id})}">
+                        <th:block th:replace="~{fragments/form-field :: field('reason-' + ${pay.id}, 'What is wrong?', ~{::reasonInput}, null, null)}">
+                            <textarea th:fragment="reasonInput" class="form-control" th:id="'reason-' + ${pay.id}" name="reason" rows="4" maxlength="1000" required></textarea>
+                        </th:block>
+                        <div class="mt-3">
+                            <th:block th:replace="~{fragments/form-field :: field('photos-' + ${pay.id}, 'Photos', ~{::photoInput}, 'Up to 5 photos (JPEG, PNG or WebP) help the inspector.', null)}">
+                                <input th:fragment="photoInput" class="form-control" type="file" th:id="'photos-' + ${pay.id}" name="photos" accept="image/jpeg,image/png,image/webp" multiple>
+                            </th:block>
+                        </div>
+                        <button class="btn btn-outline-primary w-100 mt-3"><i class="bi bi-flag"></i>Open dispute</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+</th:block>
+</body>
+</html>

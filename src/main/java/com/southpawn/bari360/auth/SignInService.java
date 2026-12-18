@@ -3,6 +3,7 @@ package com.southpawn.bari360.auth;
 import com.southpawn.bari360.applink.MessageTemplates;
 import com.southpawn.bari360.applink.SmsKind;
 import com.southpawn.bari360.applink.SmsSender;
+import com.southpawn.bari360.config.StaffRoles;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -28,9 +29,11 @@ public class SignInService {
     private final SmsSender sms;
     private final SignInCodeLog codeLog;
     private final Clock clock;
+    private final StaffRoles staff;
 
     public SignInService(SignInCodeRepository codes, UserRepository users, SmsSender sms, SignInCodeLog codeLog,
-                         Clock clock) {
+                         Clock clock, StaffRoles staff) {
+        this.staff = staff;
         this.codes = codes;
         this.users = users;
         this.sms = sms;
@@ -96,6 +99,8 @@ public class SignInService {
             n.setRole(roleForNewUser == null ? Role.TENANT : roleForNewUser);
             return n;
         });
+        // Staff roles come from configuration only (BARI360_ADMIN_PHONES / BARI360_INSPECTOR_PHONES).
+        staff.roleFor(phone).ifPresent(u::setRole);
         u.setVerified(true);
         return Optional.of(users.save(u));
     }

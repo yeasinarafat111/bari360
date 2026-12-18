@@ -54,6 +54,9 @@ public class Job {
     @Column(length = 500)
     private String ratingComment;
 
+    /** Set on a free redo ordered by an inspector: the job this one repeats. */
+    private Long redoOfJobId;
+
     private boolean redo;
     private boolean disputeLost;
 

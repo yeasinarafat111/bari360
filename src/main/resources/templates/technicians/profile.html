@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Payout details')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: navbar('profile')}"></th:block>
+<main class="b-page b-page--mid">
+    <th:block th:replace="~{fragments/page-header :: header('Payout details', 'Where Bari360 sends your money after a job.', null)}"></th:block>
+    <div class="b-stack">
+        <section class="b-card">
+            <h2>Current details</h2>
+            <th:block th:if="${profile.payoutSet}">
+                <dl class="b-kv">
+                    <dt>Method</dt><dd th:text="${profile.method}">bKash</dd>
+                    <dt th:if="${profile.bankName != null}">Bank</dt><dd th:if="${profile.bankName != null}" th:text="${profile.bankName}">Bank</dd>
+                    <dt>Number</dt><dd th:text="${profile.maskedAccount}">••••1234</dd>
+                </dl>
+                <p class="text-muted mb-0">Only the last 4 characters are shown. Only Bari360 admin can see the full number.</p>
+            </th:block>
+            <th:block th:unless="${profile.payoutSet}"><th:block th:replace="~{fragments/empty-state :: empty('wallet2', 'No payout details yet', 'Add a bank account or bKash number below so we can pay you.', null, null)}"></th:block></th:block>
+        </section>
+
+        <form class="b-card" method="post" th:action="@{/technician/profile}">
+            <h2 th:text="${profile.payoutSet} ? 'Change payout details' : 'Add payout details'">Add payout details</h2>
+            <th:block th:replace="~{fragments/form-field :: field('method', 'Pay me by', ~{::methodInput}, null, null)}">
+                <select th:fragment="methodInput" class="form-select" id="method" name="method" required>
+                    <option value="BKASH">bKash</option>
+                    <option value="BANK">Bank transfer</option>
+                </select>
+            </th:block>
+            <div class="mt-3">
+                <th:block th:replace="~{fragments/form-field :: field('bankName', 'Bank name (bank transfer only)', ~{::bankInput}, null, null)}">
+                    <input th:fragment="bankInput" class="form-control" id="bankName" name="bankName" maxlength="60" autocomplete="off">
+                </th:block>
+            </div>
+            <div class="mt-3">
+                <th:block th:replace="~{fragments/form-field :: field('account', 'Account number or bKash number', ~{::accountInput}, 'For bKash use 01XXXXXXXXX. For a bank use 6 to 20 digits.', null)}">
+                    <input th:fragment="accountInput" class="form-control" id="account" name="account" inputmode="numeric" autocomplete="off" required>
+                </th:block>
+            </div>
+            <button class="btn btn-primary w-100 mt-3"><i class="bi bi-wallet2"></i>Save payout details</button>
+        </form>
+
+        <section class="b-card">
+            <h2>Quality record</h2>
+            <p th:text="${profile.strikes} + ' strike(s). Strikes come from inspections that found the work wrong.'">0 strikes</p>
+            <th:block th:if="${#lists.isEmpty(profile.training)}"><p class="text-muted mb-0">No training records.</p></th:block>
+            <ul class="list-unstyled mb-0" th:unless="${#lists.isEmpty(profile.training)}">
+                <li th:each="t : ${profile.training}" class="mb-3"><i class="bi bi-mortarboard"></i> <strong th:text="${t.topic}">Topic</strong> <small class="text-muted" th:text="${t.date}">date</small>
+                    <br><span class="text-muted" th:if="${t.notes != null}" th:text="${t.notes}">Notes</span></li>
+            </ul>
+        </section>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>

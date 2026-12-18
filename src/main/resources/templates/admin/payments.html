@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Payments to confirm')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: adminNavbar('payments')}"></th:block>
+<main class="b-page">
+    <th:block th:replace="~{fragments/page-header :: header('Payments to confirm', 'Check each reference against the Bari360 bank or bKash account, then confirm.', null)}"></th:block>
+    <th:block th:replace="~{fragments/admin-tabs :: tabs('payments')}"></th:block>
+    <div class="b-card b-card--flush">
+        <th:block th:if="${#lists.isEmpty(rows)}"><th:block th:replace="~{fragments/empty-state :: empty('cash-coin', 'Nothing to confirm', 'New payments from customers will appear here.', null, null)}"></th:block></th:block>
+        <table class="b-table b-table--stack" th:unless="${#lists.isEmpty(rows)}">
+            <thead><tr><th scope="col">Job</th><th scope="col">Amount</th><th scope="col">Customer</th><th scope="col">Reference</th><th scope="col">Action</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${rows}">
+                <td><a th:href="@{/jobs/{id}(id=${r.jobId})}">#<span th:text="${r.jobId}">1</span></a><br><small th:text="${r.kind} + ' · ' + ${r.trade}">Job · AC</small></td>
+                <td data-label="Amount"><strong th:text="${r.amount}">BDT 0</strong><br><small>Code <span class="b-code" th:text="${r.code}">B360-00001</span></small></td>
+                <td data-label="Customer" th:text="${r.customer}">Name</td>
+                <td data-label="Reference">
+                    <th:block th:if="${r.referenceSent}"><span th:text="${r.method}">bKash</span>: <strong th:text="${r.reference}">TX123</strong><br><small th:text="${r.sentAt}">date</small></th:block>
+                    <th:block th:unless="${r.referenceSent}"><th:block th:replace="~{fragments/badge :: status('pending', 'Not sent yet', 'hourglass-split')}"></th:block></th:block>
+                </td>
+                <td data-label="Action">
+                    <div class="b-inline-form" th:if="${r.referenceSent}">
+                        <form method="post" th:action="@{/admin/payments/{id}/confirm(id=${r.paymentId})}"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-check-circle"></i>Confirm received</button></form>
+                        <form method="post" th:action="@{/admin/payments/{id}/reject(id=${r.paymentId})}"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-x-circle"></i>Wrong reference</button></form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>

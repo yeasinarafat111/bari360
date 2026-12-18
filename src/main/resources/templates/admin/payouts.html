@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Payouts due')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: adminNavbar('payouts')}"></th:block>
+<main class="b-page">
+    <th:block th:replace="~{fragments/page-header :: header('Payouts due', 'Send the amount after commission, then enter the transfer reference.', null)}"></th:block>
+    <th:block th:replace="~{fragments/admin-tabs :: tabs('payouts')}"></th:block>
+    <div class="b-card b-card--flush">
+        <th:block th:if="${#lists.isEmpty(payouts)}"><th:block th:replace="~{fragments/empty-state :: empty('send-check', 'No payouts due', 'Payments whose hold has ended will appear here.', null, null)}"></th:block></th:block>
+        <table class="b-table b-table--stack" th:unless="${#lists.isEmpty(payouts)}">
+            <thead><tr><th scope="col">Technician</th><th scope="col">Send to</th><th scope="col">Amount</th><th scope="col">Transfer reference</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${payouts}">
+                <td><strong th:text="${r.technician}">Name</strong><br><small><a th:href="@{/jobs/{id}(id=${r.jobId})}">Job #<span th:text="${r.jobId}">1</span></a> · <span th:text="${r.trade}">AC</span></small></td>
+                <td data-label="Send to">
+                    <th:block th:if="${r.hasDetails}"><span th:text="${r.method}">bKash</span><br><strong th:text="${r.account}">01700000000</strong></th:block>
+                    <th:block th:unless="${r.hasDetails}"><th:block th:replace="~{fragments/badge :: status('danger', 'No payout details', 'exclamation-circle')}"></th:block></th:block>
+                </td>
+                <td data-label="Amount"><strong th:text="${r.net}">BDT 0</strong><br><small th:text="${r.amount} + ' less ' + ${r.percent} + ' commission (' + ${r.commission} + ')'">detail</small></td>
+                <td data-label="Transfer reference">
+                    <form method="post" class="b-inline-form" th:action="@{/admin/payments/{id}/release(id=${r.paymentId})}">
+                        <label class="visually-hidden" th:for="'pr-' + ${r.paymentId}">Transfer reference</label>
+                        <input class="form-control" th:id="'pr-' + ${r.paymentId}" name="reference" maxlength="40" autocomplete="off" required>
+                        <button class="btn btn-sm btn-outline-primary"><i class="bi bi-send-check"></i>Mark paid</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="b-section-title">Refunds to send</h2>
+    <div class="b-card b-card--flush">
+        <th:block th:if="${#lists.isEmpty(refunds)}"><th:block th:replace="~{fragments/empty-state :: empty('arrow-counterclockwise', 'No refunds waiting', 'Refunds ordered by an inspector will appear here.', null, null)}"></th:block></th:block>
+        <table class="b-table b-table--stack" th:unless="${#lists.isEmpty(refunds)}">
+            <thead><tr><th scope="col">Customer</th><th scope="col">Paid by</th><th scope="col">Amount</th><th scope="col">Transfer reference</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${refunds}">
+                <td><strong th:text="${r.customer}">Name</strong><br><small th:text="${r.phone}">8801...</small></td>
+                <td data-label="Paid by"><span th:text="${r.method}">bKash</span><br><small th:text="${r.reference}">TX123</small></td>
+                <td data-label="Amount"><strong th:text="${r.amount}">BDT 0</strong><br><small><a th:href="@{/jobs/{id}(id=${r.jobId})}">Job #<span th:text="${r.jobId}">1</span></a></small></td>
+                <td data-label="Transfer reference">
+                    <form method="post" class="b-inline-form" th:action="@{/admin/payments/{id}/refund(id=${r.paymentId})}">
+                        <label class="visually-hidden" th:for="'rf-' + ${r.paymentId}">Refund reference</label>
+                        <input class="form-control" th:id="'rf-' + ${r.paymentId}" name="reference" maxlength="40" autocomplete="off" required>
+                        <button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-counterclockwise"></i>Record refund</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>
