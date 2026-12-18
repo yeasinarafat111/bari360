@@ -8,6 +8,7 @@ import com.southpawn.bari360.technician.*;
 import com.southpawn.bari360.tenancy.*;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -20,17 +21,20 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @Profile("dev")
 public class DemoDataSeeder implements ApplicationRunner {
-    private record DemoTech(String name, String phone, String trade, String area, double rating) {}
+    private record DemoTech(String name, String phone, String trade, String area, double rating, int completedJobs) {}
 
     private static final List<DemoTech> TECHNICIANS = List.of(
-            new DemoTech("Demo Rahim", "8801000000101", "Plumber", "Mirpur", 4.6),
-            new DemoTech("Demo Karim", "8801000000102", "Electrician", "Dhanmondi", 4.8),
-            new DemoTech("Demo Salma", "8801000000103", "AC", "Uttara", 4.4),
-            new DemoTech("Demo Jamal", "8801000000104", "Lift", "Gulshan", 4.2),
-            new DemoTech("Demo Nasir", "8801000000105", "CCTV", "Mirpur", 4.5),
-            new DemoTech("Demo Tania", "8801000000106", "Solar", "Banani", 4.7));
+            new DemoTech("Demo Rahim", "8801000000101", "Plumber", "Mirpur", 4.6, 8),
+            new DemoTech("Demo Karim", "8801000000102", "Electrician", "Dhanmondi", 4.8, 12),
+            new DemoTech("Demo Salma", "8801000000103", "AC", "Uttara", 4.8, 6),
+            new DemoTech("Demo Jamal", "8801000000104", "Lift", "Gulshan", 4.2, 4),
+            new DemoTech("Demo Nasir", "8801000000105", "CCTV", "Mirpur", 4.5, 3),
+            new DemoTech("Demo Tania", "8801000000106", "Solar", "Banani", 4.7, 7));
 
     private final TechnicianRepository technicians;
+    private final JobRepository jobs;
+    private final SkillTestRecordRepository skillTests;
+    private final TrainingRecordRepository trainings;
     private final UserRepository users;
     private final BuildingRepository buildings;
     private final FlatRepository flats;
@@ -39,11 +43,16 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final String landlordPhone;
     private final String tenantPhone;
 
-    public DemoDataSeeder(TechnicianRepository technicians, UserRepository users, BuildingRepository buildings,
+    public DemoDataSeeder(TechnicianRepository technicians, JobRepository jobs,
+                          SkillTestRecordRepository skillTests, TrainingRecordRepository trainings,
+                          UserRepository users, BuildingRepository buildings,
                           FlatRepository flats, TenancyRepository tenancies, BariCodeService codes,
                           @Value("${DEMO_LANDLORD_PHONE:8801000000010}") String landlordPhone,
                           @Value("${DEMO_TENANT_PHONE:8801000000011}") String tenantPhone) {
         this.technicians = technicians;
+        this.jobs = jobs;
+        this.skillTests = skillTests;
+        this.trainings = trainings;
         this.users = users;
         this.buildings = buildings;
         this.flats = flats;
@@ -62,6 +71,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         if (buildings.count() == 0) seedBuilding();
         if (technicians.count() == 0) seedTechnicians();
+        if (jobs.count() == 0) seedAcJobs();
     }
 
     private void seedBuilding() {
@@ -95,12 +105,116 @@ public class DemoDataSeeder implements ApplicationRunner {
             Technician t = new Technician();
             t.setUserId(u.getId());
             t.setTrade(d.trade());
+            t.setTrades(d.trade());
             t.setArea(d.area());
+            t.setNidLast4("4321");
             t.setRating(d.rating());
+            t.setRatingCount(d.completedJobs());
+            t.setCompletedJobs(d.completedJobs());
+            t.setEvidenceCompleteJobs(d.completedJobs());
+            t.setTrustScore(TrustScoreCalculator.calculate(t));
             t.setVerificationStatus(VerificationStatus.VERIFIED);
+            t.setVerifiedAt(Instant.now());
             t.setDemo(true);
             technicians.save(t);
+
+            if ("AC".equalsIgnoreCase(d.trade())) {
+                SkillTestRecord st = new SkillTestRecord();
+                st.setTechnicianId(t.getId());
+                st.setTestDate(LocalDate.now().minusDays(20));
+                st.setInspectorName("Inspector Hasan");
+                st.setTrade("AC");
+                st.setScore(92);
+                st.setPassed(true);
+                st.setNotes("Verified manifold gauge reading and split AC jet wash.");
+                skillTests.save(st);
+
+                TrainingRecord tr = new TrainingRecord();
+                tr.setTechnicianId(t.getId());
+                tr.setTrainingDate(LocalDate.now().minusDays(10));
+                tr.setTopic("AC Gas Refill Evidence & Customer Transparency");
+                tr.setInspectorName("Inspector Hasan");
+                tr.setNotes("Completed gauge photo and room temperature checklist.");
+                trainings.save(tr);
+            }
         }
+    }
+
+    /** Seeds jobs in every JobStatus state for the verified AC technician (Demo Salma). */
+    private void seedAcJobs() {
+        Technician acTech = technicians.findAll().stream()
+                .filter(t -> t.offersTrade("AC") && t.getVerificationStatus() == VerificationStatus.VERIFIED)
+                .findFirst().orElse(null);
+        User landlord = users.findByPhone(landlordPhone).orElse(null);
+        User tenant = users.findByPhone(tenantPhone).orElse(null);
+        if (acTech == null || landlord == null || tenant == null) return;
+
+        Building b = buildings.findAll().stream().findFirst().orElse(null);
+        Flat f = b != null ? flats.findByBuildingId(b.getId()).stream().findFirst().orElse(null) : null;
+
+        // 1. REQUESTED (tenant rental repair awaiting landlord)
+        Job requested = demoJob(tenant.getId(), acTech.getId(), JobStatus.REQUESTED,
+                "Bedroom AC cooling low (demo requested)", null, null, null);
+        if (b != null && f != null) {
+            requested.setBuildingId(b.getId());
+            requested.setFlatId(f.getId());
+            requested.setLandlordId(landlord.getId());
+            requested.setLandlordApproval(LandlordApproval.PENDING);
+        }
+        jobs.save(requested);
+
+        // 2. QUOTED
+        jobs.save(demoJob(landlord.getId(), acTech.getId(), JobStatus.QUOTED,
+                "Living room AC basic servicing (demo quoted)", "Split AC basic servicing & wash",
+                BigDecimal.valueOf(800), null));
+
+        // 3. ACCEPTED (with start code)
+        Job accepted = demoJob(landlord.getId(), acTech.getId(), JobStatus.ACCEPTED,
+                "Master bedroom AC jet wash (demo accepted)", "AC master servicing (jet wash)",
+                BigDecimal.valueOf(1500), null);
+        accepted.setStartCode("2468");
+        jobs.save(accepted);
+
+        // 4. STARTED (with finish code)
+        Job started = demoJob(landlord.getId(), acTech.getId(), JobStatus.STARTED,
+                "Guest room AC gas check (demo started)", "AC gas refill (with gauge check)",
+                BigDecimal.valueOf(2500), null);
+        started.setStartCode("1357");
+        started.setFinishCode("9753");
+        jobs.save(started);
+
+        // 5. COMPLETED
+        Job completed = demoJob(landlord.getId(), acTech.getId(), JobStatus.COMPLETED,
+                "Dining AC filter & coil wash (demo completed)", "Split AC basic servicing & wash",
+                BigDecimal.valueOf(800), null);
+        completed.setCompletedAt(Instant.now().minusSeconds(3600));
+        jobs.save(completed);
+
+        // 6. CLOSED (with rating)
+        Job closed = demoJob(landlord.getId(), acTech.getId(), JobStatus.CLOSED,
+                "Office AC installation (demo closed)", "AC installation / uninstallation",
+                BigDecimal.valueOf(2000), 5);
+        closed.setRatingComment("Neat installation and clear gauge check.");
+        closed.setCompletedAt(Instant.now().minusSeconds(86400));
+        closed.setClosedAt(Instant.now().minusSeconds(82800));
+        jobs.save(closed);
+
+        // 7. CANCELLED
+        jobs.save(demoJob(landlord.getId(), acTech.getId(), JobStatus.CANCELLED,
+                "Balcony AC relocation (demo cancelled)", null, null, null));
+    }
+
+    private Job demoJob(Long requesterId, Long techId, JobStatus status, String desc,
+                        String rateItem, BigDecimal price, Integer rating) {
+        Job j = new Job();
+        j.setRequesterId(requesterId);
+        j.setTechnicianId(techId);
+        j.setStatus(status);
+        j.setDescription(desc);
+        j.setRateCardItem(rateItem);
+        j.setPrice(price);
+        j.setRating(rating);
+        return j;
     }
 
     private User user(String phone, String name, Role role) {

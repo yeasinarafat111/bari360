@@ -4,17 +4,34 @@
 <body class="b-body b-app">
 <th:block th:replace="~{fragments/layout :: navbar('jobs')}"></th:block>
 <main class="b-page">
-    <th:block th:replace="~{fragments/page-header :: header('Jobs', ${asTechnician} ? 'Work customers asked you to do.' : 'Technicians you booked.', null)}"></th:block>
+    <th:block th:replace="~{fragments/page-header :: header('Jobs', ${asTechnician} ? 'Work customers asked you to do.' : 'Repair requests and booked technicians.', null)}"></th:block>
     <div class="b-card b-card--flush">
         <th:block th:if="${#lists.isEmpty(jobs) and asTechnician}"><th:block th:replace="~{fragments/empty-state :: empty('tools', 'No jobs assigned yet', 'Jobs assigned to you will appear here.', null, null)}"></th:block></th:block>
         <th:block th:if="${#lists.isEmpty(jobs) and !asTechnician}"><th:block th:replace="~{fragments/empty-state :: empty('tools', 'No jobs yet', 'Booked jobs will show up here.', 'Find a technician', '/technicians')}"></th:block></th:block>
         <table class="b-table b-table--stack" th:unless="${#lists.isEmpty(jobs)}">
-            <thead><tr><th scope="col" th:text="${asTechnician} ? 'Customer' : 'Technician'">Who</th><th scope="col">Job</th><th scope="col">Status</th></tr></thead>
+            <thead>
+            <tr>
+                <th scope="col" th:text="${asTechnician} ? 'Customer' : 'Technician'">Who</th>
+                <th scope="col">Job</th>
+                <th scope="col">Price</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="num">Action</th>
+            </tr>
+            </thead>
             <tbody>
             <tr th:each="j : ${jobs}">
                 <td><strong th:text="${j.counterpart}">Name</strong><br><small th:text="${j.trade}">Trade</small></td>
                 <td data-label="Job" th:text="${j.description}">Description</td>
-                <td data-label="Status"><th:block th:replace="~{fragments/status :: job(${j.status})}"></th:block></td>
+                <td data-label="Price" th:text="${j.price != null} ? ('BDT ' + ${#numbers.formatDecimal(j.price, 1, 0)}) : 'Not quoted'">BDT 800</td>
+                <td data-label="Status">
+                    <span class="d-flex flex-wrap gap-1">
+                        <th:block th:replace="~{fragments/status :: job(${j.status})}"></th:block>
+                        <th:block th:replace="~{fragments/status :: landlordApproval(${j.landlordApproval})}"></th:block>
+                    </span>
+                </td>
+                <td data-label="Action" class="num">
+                    <a class="btn btn-outline-primary btn-sm" th:href="@{/jobs/{id}(id=${j.id})}"><i class="bi bi-eye"></i>Open</a>
+                </td>
             </tr>
             </tbody>
         </table>

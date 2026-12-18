@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Admin overview')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: adminNavbar('overview')}"></th:block>
+<main class="b-page b-stack">
+    <th:block th:replace="~{fragments/page-header :: header('Admin &amp; inspection', 'Review technician onboarding, skill tests, and trust scores.', ~{::allAction})}">
+        <a th:fragment="allAction" class="btn btn-primary btn-sm" href="/admin/technicians"><i class="bi bi-person-badge"></i>All technicians</a>
+    </th:block>
+
+    <div class="b-stats">
+        <th:block th:replace="~{fragments/stat-card :: stat('hourglass-split', 'Pending review', ${pendingCount}, null, null)}"></th:block>
+        <th:block th:replace="~{fragments/stat-card :: stat('patch-check', 'Verified', ${verifiedCount}, null, null)}"></th:block>
+        <th:block th:replace="~{fragments/stat-card :: stat('exclamation-triangle', 'Under review (&lt;4.5)', ${underReviewCount}, null, null)}"></th:block>
+    </div>
+
+    <div class="b-card b-card--flush">
+        <div class="b-card-head">
+            <h2 class="m-0">Pending onboarding applications</h2>
+        </div>
+        <th:block th:if="${#lists.isEmpty(pendingList)}">
+            <th:block th:replace="~{fragments/empty-state :: empty('check-circle', 'All caught up', 'No pending technician applications right now.', null, null)}"></th:block>
+        </th:block>
+        <table class="b-table b-table--stack" th:unless="${#lists.isEmpty(pendingList)}">
+            <thead><tr><th scope="col">Technician</th><th scope="col">Trade &amp; area</th><th scope="col">Status</th><th scope="col" class="num">Action</th></tr></thead>
+            <tbody>
+            <tr th:each="t : ${pendingList}">
+                <td><strong th:text="${t.name}">Name</strong></td>
+                <td data-label="Trade &amp; area" th:text="${t.trade} + ' · ' + ${t.area}">AC · Uttara</td>
+                <td data-label="Status"><th:block th:replace="~{fragments/status :: verification(${t.status})}"></th:block></td>
+                <td data-label="Action" class="num">
+                    <a class="btn btn-outline-primary btn-sm" th:href="@{/admin/technicians/{id}(id=${t.id})}"><i class="bi bi-eye"></i>Review</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="b-card b-card--flush" th:unless="${#lists.isEmpty(underReview)}">
+        <div class="b-card-head">
+            <h2 class="m-0">Technicians under review (trust score below 4.5)</h2>
+        </div>
+        <table class="b-table b-table--stack">
+            <thead><tr><th scope="col">Technician</th><th scope="col">Trust score</th><th scope="col">Status</th><th scope="col" class="num">Action</th></tr></thead>
+            <tbody>
+            <tr th:each="t : ${underReview}">
+                <td><strong th:text="${t.name}">Name</strong><br><small th:text="${t.trade} + ' · ' + ${t.area}">AC</small></td>
+                <td data-label="Trust score" th:text="${#numbers.formatDecimal(t.trustScore, 1, 2)}">4.10</td>
+                <td data-label="Status"><th:block th:replace="~{fragments/badge :: status('danger', 'Under review', 'exclamation-triangle')}"></th:block></td>
+                <td data-label="Action" class="num">
+                    <a class="btn btn-outline-primary btn-sm" th:href="@{/admin/technicians/{id}(id=${t.id})}"><i class="bi bi-eye"></i>Inspect</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>

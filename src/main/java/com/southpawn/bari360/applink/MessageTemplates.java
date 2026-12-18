@@ -51,6 +51,68 @@ public final class MessageTemplates {
         return "Your " + trade + " job with " + technicianName + " is now " + status.toLowerCase() + ".";
     }
 
+    public static String jobLandlordApprovalNeeded(String tenantName, String trade, Long jobId) {
+        return tenantName + " requested a " + trade + " repair (job #" + jobId
+                + "). Open Bari360 to approve who pays.";
+    }
+
+    public static String jobLandlordApproved(String trade, Long jobId, String payerLabel) {
+        return "Landlord approved your " + trade + " repair (job #" + jobId + ", " + payerLabel
+                + "). Sent to technician.";
+    }
+
+    public static String jobQuoted(String technicianName, String trade, Long jobId, BigDecimal price) {
+        return technicianName + " quoted BDT " + money(price) + " for your " + trade + " job #" + jobId
+                + ". Open Bari360 to accept.";
+    }
+
+    public static String jobStartCode(Long jobId, String startCode) {
+        return "Your start code for job #" + jobId + " is " + startCode
+                + ". Give this to the technician only when they arrive to begin.";
+    }
+
+    public static String jobFinishCode(Long jobId, String finishCode) {
+        return "Your finish code for job #" + jobId + " is " + finishCode
+                + ". Give this to the technician only after checking the finished work.";
+    }
+
+    public static String jobRatePrompt(Long jobId, String technicianName) {
+        return "Job #" + jobId + " with " + technicianName
+                + " is closed. Reply 'bari360 rate " + jobId + " 5' (1-5) to rate the work.";
+    }
+
+    public static String extraWorkRequested(Long jobId, String reason, BigDecimal price, boolean acGasRefill) {
+        String tip = acGasRefill ? " Ask to see the gauge reading before agreeing to a refill." : "";
+        return "Extra work requested on job #" + jobId + ": " + reason + " (BDT " + money(price)
+                + "). Open Bari360 to approve or reject." + tip;
+    }
+
+    public static String extraWorkDecided(Long jobId, boolean approved, BigDecimal price) {
+        return "Extra work on job #" + jobId + " (BDT " + money(price) + ") was "
+                + (approved ? "approved" : "rejected") + ".";
+    }
+
+    public static String referenceConfirmRequest(String applicantName, String code) {
+        return applicantName + " listed you as a technician reference on Bari360. Reply 'bari360 ref "
+                + code + " yes' to confirm.";
+    }
+
+    public static String referenceConfirmed(String code) {
+        return "Thank you. Reference " + code + " has been confirmed on Bari360.";
+    }
+
+    public static String referenceInvalid() {
+        return "Reference code not found or does not match your phone. Reply 'bari360 ref <code> yes'.";
+    }
+
+    public static String ratingSaved(Long jobId, int stars) {
+        return "Thank you. Your " + stars + "/5 rating for job #" + jobId + " has been saved.";
+    }
+
+    public static String ratingInvalid() {
+        return "Could not save rating. Reply 'bari360 rate <jobId> <1-5>' for a closed job you requested.";
+    }
+
     public static String rentReminder(BigDecimal rent, String month) {
         return "Rent reminder: BDT " + money(rent) + " for " + month + " is due. - Bari360";
     }

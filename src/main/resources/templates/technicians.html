@@ -4,7 +4,9 @@
 <body class="b-body">
 <th:block th:replace="~{fragments/layout :: navbar('technicians')}"></th:block>
 <main class="b-page">
-    <th:block th:replace="~{fragments/page-header :: header('Technicians', 'Verified help for your building.', null)}"></th:block>
+    <th:block th:replace="~{fragments/page-header :: header('Technicians', 'Verified help for your building.', ~{::applyAction})}">
+        <a th:fragment="applyAction" class="btn btn-outline-primary btn-sm" href="/technicians/apply"><i class="bi bi-person-plus"></i>Apply as technician</a>
+    </th:block>
     <form method="get" action="/technicians" class="b-card mb-4">
         <div class="row g-3">
             <div class="col-12 col-sm-5">
@@ -33,10 +35,16 @@
         <div class="b-trade" th:each="t : ${technicians}">
             <strong th:text="${t.name}">Name</strong>
             <span th:text="${t.trade} + ' · ' + ${t.area}">Plumber · Mirpur</span>
-            <span><i class="bi bi-star-fill"></i> <span th:text="${#numbers.formatDecimal(t.rating, 1, 1)}">4.5</span></span>
             <span>
+                <i class="bi bi-shield-check"></i>
+                Trust <span th:text="${#numbers.formatDecimal(t.trustScore, 1, 1)}">5.0</span>
+                · <i class="bi bi-star-fill"></i>
+                <span th:text="${#numbers.formatDecimal(t.rating, 1, 1)}">4.5</span>
+            </span>
+            <span class="d-flex flex-wrap gap-1">
                 <th:block th:if="${t.verified}"><th:block th:replace="~{fragments/badge :: status('success', 'Verified', 'patch-check')}"></th:block></th:block>
-                <th:block th:if="${t.demo}"><th:block th:replace="~{fragments/badge :: status('info', 'Demo', null)}"></th:block></th:block>
+                <th:block th:if="${t.isNew}"><th:block th:replace="~{fragments/badge :: status('info', 'New', 'stars')}"></th:block></th:block>
+                <th:block th:if="${t.demo}"><th:block th:replace="~{fragments/badge :: status('pending', 'Demo', null)}"></th:block></th:block>
             </span>
             <a class="btn btn-outline-primary btn-sm" th:href="@{/technicians/{id}/book(id=${t.id})}"><i class="bi bi-calendar-plus"></i>Book</a>
         </div>

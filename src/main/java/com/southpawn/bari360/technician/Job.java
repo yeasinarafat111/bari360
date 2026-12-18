@@ -3,7 +3,6 @@ package com.southpawn.bari360.technician;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDate;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -24,6 +23,15 @@ public class Job {
 
     private Long technicianId;
 
+    /** Set when a tenant requests a repair in an approved rental flat. */
+    private Long buildingId;
+    private Long flatId;
+    private Long landlordId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private LandlordApproval landlordApproval = LandlordApproval.NOT_REQUIRED;
+
     @Column(length = 1000)
     private String description;
 
@@ -31,5 +39,36 @@ public class Job {
     @Column(nullable = false)
     private JobStatus status = JobStatus.REQUESTED;
 
+    private String rateCardItem;
+
     private BigDecimal price;
+
+    @Column(length = 4)
+    private String startCode;
+
+    @Column(length = 4)
+    private String finishCode;
+
+    private Integer rating; // 1..5 after CLOSED
+
+    @Column(length = 500)
+    private String ratingComment;
+
+    private boolean redo;
+    private boolean disputeLost;
+
+    @Column(nullable = false)
+    private Instant createdAt = Instant.now();
+
+    private Instant completedAt;
+    private Instant closedAt;
+
+    public boolean isAwaitingLandlord() {
+        return landlordApproval == LandlordApproval.PENDING;
+    }
+
+    /** Who approves extra work: landlord when the job is for their building, otherwise the requester. */
+    public Long extraWorkApproverId() {
+        return landlordId != null ? landlordId : requesterId;
+    }
 }

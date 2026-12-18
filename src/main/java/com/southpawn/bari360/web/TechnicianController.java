@@ -2,6 +2,8 @@ package com.southpawn.bari360.web;
 
 import com.southpawn.bari360.auth.Role;
 import com.southpawn.bari360.technician.BookForm;
+import com.southpawn.bari360.technician.Job;
+import com.southpawn.bari360.technician.JobWorkflowService;
 import com.southpawn.bari360.technician.TechnicianService;
 import com.southpawn.bari360.technician.TechnicianViews;
 import jakarta.servlet.http.HttpSession;
@@ -14,14 +16,16 @@ import org.springframework.web.bind.annotation.*;
 @Controller
 public class TechnicianController {
     private final TechnicianService service;
+    private final JobWorkflowService workflow;
     private final CurrentUser currentUser;
 
-    public TechnicianController(TechnicianService service, CurrentUser currentUser) {
+    public TechnicianController(TechnicianService service, JobWorkflowService workflow, CurrentUser currentUser) {
         this.service = service;
+        this.workflow = workflow;
         this.currentUser = currentUser;
     }
 
-    /** Public directory. */
+    /** Public directory (verified technicians only). */
     @GetMapping("/technicians")
     public String list(@RequestParam(required = false) String trade, @RequestParam(required = false) String area,
                        Model model) {
@@ -36,7 +40,7 @@ public class TechnicianController {
     @GetMapping("/technicians/{id}/book")
     public String bookForm(@PathVariable Long id, HttpSession s, Model model) {
         if (currentUser.get(s, Role.LANDLORD, Role.TENANT).isEmpty()) return "redirect:/login";
-        return service.find(id).map(t -> {
+        return service.findVerified(id).map(t -> {
             model.addAttribute("technician", t);
             return "technicians/book";
         }).orElse("redirect:/technicians");
@@ -46,7 +50,7 @@ public class TechnicianController {
     public String book(@PathVariable Long id, @Valid BookForm form, BindingResult result, HttpSession s, Model model) {
         var u = currentUser.get(s, Role.LANDLORD, Role.TENANT);
         if (u.isEmpty()) return "redirect:/login";
-        var tech = service.find(id);
+        var tech = service.findVerified(id);
         if (tech.isEmpty()) return "redirect:/technicians";
         model.addAttribute("technician", tech.get());
         if (result.hasErrors()) {
@@ -54,17 +58,9 @@ public class TechnicianController {
             model.addAttribute("description", form.description());
             return "technicians/book";
         }
-        service.book(u.get().id(), id, form.description());
+        Job job = workflow.requestJob(u.get().id(), id, form.description());
         model.addAttribute("description", form.description().trim());
+        model.addAttribute("job", job);
         return "technicians/booked";
-    }
-
-    @GetMapping("/jobs")
-    public String jobs(HttpSession s, Model model) {
-        var u = currentUser.get(s);
-        if (u.isEmpty()) return "redirect:/login";
-        model.addAttribute("jobs", service.jobsFor(u.get()));
-        model.addAttribute("asTechnician", u.get().role() == Role.TECHNICIAN);
-        return "jobs";
     }
 }

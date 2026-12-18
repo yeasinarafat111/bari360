@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Apply as technician')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: navbar('technicians')}"></th:block>
+<main class="b-page b-page--mid">
+    <th:block th:replace="~{fragments/page-header :: header('Apply as a technician', 'Get verified through document check, references, and a hands-on skill test.', null)}"></th:block>
+
+    <div class="b-notice b-notice--warn" th:if="${error != null}">
+        <i class="bi bi-exclamation-circle"></i>
+        <span th:text="${error}">Error</span>
+    </div>
+
+    <div class="b-card mb-4 b-stack" th:if="${techApp != null}">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <h2 class="m-0">Your application</h2>
+            <th:block th:replace="~{fragments/status :: verification(${techApp.verificationStatus})}"></th:block>
+        </div>
+        <p class="text-muted m-0">
+            <strong th:text="${techApp.displayTrades()}">AC</strong> · <span th:text="${techApp.area}">Mirpur</span>
+            · NID ending <span th:text="${techApp.nidLast4}">1234</span>
+        </p>
+        <div class="b-notice b-notice--warn m-0" th:if="${techApp.rejectionReason != null}">
+            <i class="bi bi-x-circle"></i>
+            <span th:text="'Rejected: ' + ${techApp.rejectionReason}">Rejected</span>
+        </div>
+        <div th:if="${references != null and !#lists.isEmpty(references)}">
+            <h3>References</h3>
+            <table class="b-table b-table--stack">
+                <thead><tr><th scope="col">Name</th><th scope="col">Phone</th><th scope="col">Confirmation</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${references}">
+                    <td data-label="Name" th:text="${r.name}">Ref</td>
+                    <td data-label="Phone" th:text="${r.phone}">8801...</td>
+                    <td data-label="Confirmation">
+                        <th:block th:if="${r.confirmed}"><th:block th:replace="~{fragments/badge :: status('success', 'Confirmed', 'check-circle')}"></th:block></th:block>
+                        <th:block th:unless="${r.confirmed}"><th:block th:replace="~{fragments/badge :: status('pending', 'Waiting for SMS', 'hourglass-split')}"></th:block></th:block>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <form method="post" action="/technicians/apply" enctype="multipart/form-data" class="b-card b-stack"
+          th:if="${techApp == null or techApp.verificationStatus.name() == 'REJECTED'}">
+        <div>
+            <label class="form-label">Trades</label>
+            <div class="b-checks">
+                <label class="b-check" th:each="t : ${trades}">
+                    <input type="checkbox" name="trades" th:value="${t}"
+                           th:checked="${selectedTrades != null and #lists.contains(selectedTrades, t)}">
+                    <span th:text="${t}">AC</span>
+                </label>
+            </div>
+        </div>
+
+        <th:block th:replace="~{fragments/form-field :: field('area', 'Service area', ~{::areaInput}, 'Neighbourhood in Dhaka, e.g. Mirpur or Uttara.', null)}">
+            <input th:fragment="areaInput" class="form-control" id="area" name="area" type="text" required th:value="${area}" placeholder="Mirpur">
+        </th:block>
+
+        <th:block th:replace="~{fragments/form-field :: field('nidNumber', 'NID number', ~{::nidInput}, '10 to 17 digits.', null)}">
+            <input th:fragment="nidInput" class="form-control" id="nidNumber" name="nidNumber" type="text" required th:value="${nidNumber}" placeholder="1990123456789">
+        </th:block>
+
+        <th:block th:replace="~{fragments/form-field :: field('nidPhoto', 'NID photo', ~{::nidPhotoInput}, 'JPEG, PNG, or WebP, max 5 MB.', null)}">
+            <input th:fragment="nidPhotoInput" class="form-control" id="nidPhoto" name="nidPhoto" type="file" accept="image/jpeg,image/png,image/webp" required>
+        </th:block>
+
+        <th:block th:replace="~{fragments/form-field :: field('selfiePhoto', 'Selfie photo', ~{::selfieInput}, 'Clear front-facing photo (JPEG, PNG, or WebP, max 5 MB).', null)}">
+            <input th:fragment="selfieInput" class="form-control" id="selfiePhoto" name="selfiePhoto" type="file" accept="image/jpeg,image/png,image/webp" required>
+        </th:block>
+
+        <th:block th:replace="~{fragments/form-field :: field('certificatePhoto', 'NSDA / BTEB certificate (optional)', ~{::certInput}, 'Optional trade certificate photo, max 5 MB.', null)}">
+            <input th:fragment="certInput" class="form-control" id="certificatePhoto" name="certificatePhoto" type="file" accept="image/jpeg,image/png,image/webp">
+        </th:block>
+
+        <h2 class="b-section-title">Two references</h2>
+        <p class="text-muted m-0">Each reference gets an SMS asking them to reply with a confirmation code.</p>
+        <div class="row g-3">
+            <div class="col-12 col-sm-6">
+                <th:block th:replace="~{fragments/form-field :: field('ref1Name', 'Reference 1 name', ~{::r1n}, null, null)}">
+                    <input th:fragment="r1n" class="form-control" id="ref1Name" name="ref1Name" type="text" required th:value="${ref1Name}">
+                </th:block>
+            </div>
+            <div class="col-12 col-sm-6">
+                <th:block th:replace="~{fragments/form-field :: field('ref1Phone', 'Reference 1 phone', ~{::r1p}, null, null)}">
+                    <input th:fragment="r1p" class="form-control" id="ref1Phone" name="ref1Phone" type="tel" required th:value="${ref1Phone}" placeholder="017XXXXXXXX">
+                </th:block>
+            </div>
+            <div class="col-12 col-sm-6">
+                <th:block th:replace="~{fragments/form-field :: field('ref2Name', 'Reference 2 name', ~{::r2n}, null, null)}">
+                    <input th:fragment="r2n" class="form-control" id="ref2Name" name="ref2Name" type="text" required th:value="${ref2Name}">
+                </th:block>
+            </div>
+            <div class="col-12 col-sm-6">
+                <th:block th:replace="~{fragments/form-field :: field('ref2Phone', 'Reference 2 phone', ~{::r2p}, null, null)}">
+                    <input th:fragment="r2p" class="form-control" id="ref2Phone" name="ref2Phone" type="tel" required th:value="${ref2Phone}" placeholder="018XXXXXXXX">
+                </th:block>
+            </div>
+        </div>
+
+        <button class="btn btn-primary w-100"><i class="bi bi-send"></i>Submit application</button>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>

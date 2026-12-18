@@ -60,13 +60,21 @@ public class SmsCommandService {
 
     private String replyFor(String phone, String message) {
         String name = commandName(message);
+        String[] args = commandArgs(message);
         var sender = users.findByPhone(phone);
         if (sender.isEmpty()) {
             var command = commands.get(name);
+            if (command instanceof ParameterizedSmsCommand p && p.allowsUnregistered()) {
+                return p.replyByPhone(phone, args);
+            }
             if (command != null && command.openToUnknown()) return command.reply(unsaved(phone));
             return MessageTemplates.signUpPrompt(appUrl);
         }
-        return commands.getOrDefault(name, fallback).reply(sender.get());
+        SmsCommand chosen = commands.getOrDefault(name, fallback);
+        if (chosen instanceof ParameterizedSmsCommand p) {
+            return p.reply(sender.get(), args);
+        }
+        return chosen.reply(sender.get());
     }
 
     private static User unsaved(String phone) {
@@ -82,6 +90,20 @@ public class SmsCommandService {
         String[] words = message.trim().toLowerCase(Locale.ROOT).split("\\s+");
         int i = words.length > 0 && words[0].equals(KEYWORD) ? 1 : 0;
         return i < words.length ? words[i] : "";
+    }
+
+    /** Words after the command name, preserving order. */
+    static String[] commandArgs(String message) {
+        if (message == null) return new String[0];
+        String trimmed = message.trim();
+        if (trimmed.isEmpty()) return new String[0];
+        String[] words = trimmed.split("\\s+");
+        int cmdIdx = words.length > 0 && words[0].equalsIgnoreCase(KEYWORD) ? 1 : 0;
+        int start = cmdIdx + 1;
+        if (start >= words.length) return new String[0];
+        String[] args = new String[words.length - start];
+        System.arraycopy(words, start, args, 0, args.length);
+        return args;
     }
 
     private static String phoneOf(String sourceAddress) {

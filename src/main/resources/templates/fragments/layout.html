@@ -33,6 +33,7 @@
                 <a th:if="${me != null and me.role().name() == 'LANDLORD'}" href="/tenancy/requests" th:classappend="${active == 'requests'} ? 'is-active'">Requests</a>
                 <a href="/find" th:classappend="${active == 'find'} ? 'is-active'">Find</a>
                 <a href="/technicians" th:classappend="${active == 'technicians'} ? 'is-active'">Technicians</a>
+                <a th:if="${me != null and (me.role().name() == 'ADMIN' or me.role().name() == 'INSPECTOR')}" href="/admin" th:classappend="${active == 'admin'} ? 'is-active'">Admin</a>
             </nav>
             <div class="b-topbar__end">
                 <a th:if="${me == null}" class="btn btn-outline-primary btn-sm" href="/login">Sign in</a>
@@ -53,6 +54,7 @@
             <a th:if="${me != null and me.role().name() == 'LANDLORD'}" href="/plan" th:classappend="${active == 'plan'} ? 'is-active'"><i class="bi bi-credit-card"></i>Plan</a>
             <a href="/find" th:classappend="${active == 'find'} ? 'is-active'"><i class="bi bi-search"></i>Find an address</a>
             <a href="/technicians" th:classappend="${active == 'technicians'} ? 'is-active'"><i class="bi bi-tools"></i>Technicians</a>
+            <a th:if="${me != null and (me.role().name() == 'ADMIN' or me.role().name() == 'INSPECTOR')}" href="/admin" th:classappend="${active == 'admin'} ? 'is-active'"><i class="bi bi-shield-check"></i>Admin</a>
             <a href="/" th:classappend="${active == 'home'} ? 'is-active'"><i class="bi bi-house-door"></i>Home</a>
         </nav>
         <div class="b-sidebar__foot">
@@ -72,6 +74,54 @@
             <li><a href="/technicians" th:classappend="${active == 'technicians'} ? 'is-active'" th:attr="aria-current=${active == 'technicians'} ? 'page'"><i class="bi bi-tools"></i>Technicians</a></li>
             <li th:if="${me == null}"><a href="/login" th:classappend="${active == 'account'} ? 'is-active'"><i class="bi bi-person-circle"></i>Account</a></li>
             <li th:if="${me != null}">
+                <form th:action="@{/logout}" method="post"><button type="submit"><i class="bi bi-box-arrow-right"></i>Sign out</button></form>
+            </li>
+        </ul>
+    </nav>
+</th:block>
+
+<!-- Dedicated admin/inspector navigation. active: overview | technicians | jobs -->
+<th:block th:fragment="adminNavbar(active)">
+    <header class="b-topbar">
+        <div class="b-topbar__inner">
+            <a class="b-brand" href="/admin" aria-label="Bari360 Admin">
+                <span class="b-brand__mark"><i class="bi bi-shield-check"></i></span>Bari360 Admin
+            </a>
+            <nav class="b-topnav" aria-label="Admin">
+                <a href="/admin" th:classappend="${active == 'overview'} ? 'is-active'">Overview</a>
+                <a href="/admin/technicians" th:classappend="${active == 'technicians'} ? 'is-active'">Technicians</a>
+                <a href="/jobs" th:classappend="${active == 'jobs'} ? 'is-active'">Jobs</a>
+                <a href="/technicians">Directory</a>
+            </nav>
+            <div class="b-topbar__end">
+                <form th:action="@{/logout}" method="post" class="m-0">
+                    <button class="btn btn-outline-primary btn-sm">Sign out</button>
+                </form>
+            </div>
+        </div>
+    </header>
+    <aside class="b-sidebar">
+        <a class="b-brand" href="/admin" aria-label="Bari360 Admin"><span class="b-brand__mark"><i class="bi bi-shield-check"></i></span>Bari360 Admin</a>
+        <nav aria-label="Admin">
+            <a href="/admin" th:classappend="${active == 'overview'} ? 'is-active'"><i class="bi bi-speedometer2"></i>Overview</a>
+            <a href="/admin/technicians" th:classappend="${active == 'technicians'} ? 'is-active'"><i class="bi bi-person-badge"></i>Technicians</a>
+            <a href="/jobs" th:classappend="${active == 'jobs'} ? 'is-active'"><i class="bi bi-briefcase"></i>Jobs</a>
+            <a href="/technicians"><i class="bi bi-tools"></i>Public directory</a>
+            <a href="/"><i class="bi bi-house-door"></i>Home</a>
+        </nav>
+        <div class="b-sidebar__foot">
+            <form th:action="@{/logout}" method="post" class="m-0">
+                <button class="btn btn-outline-primary"><i class="bi bi-box-arrow-right"></i>Sign out</button>
+            </form>
+        </div>
+    </aside>
+    <nav class="b-bottomnav" aria-label="Admin">
+        <ul class="b-bottomnav__list">
+            <li><a href="/admin" th:classappend="${active == 'overview'} ? 'is-active'"><i class="bi bi-speedometer2"></i>Overview</a></li>
+            <li><a href="/admin/technicians" th:classappend="${active == 'technicians'} ? 'is-active'"><i class="bi bi-person-badge"></i>Techs</a></li>
+            <li><a href="/jobs" th:classappend="${active == 'jobs'} ? 'is-active'"><i class="bi bi-briefcase"></i>Jobs</a></li>
+            <li><a href="/technicians"><i class="bi bi-tools"></i>Public</a></li>
+            <li>
                 <form th:action="@{/logout}" method="post"><button type="submit"><i class="bi bi-box-arrow-right"></i>Sign out</button></form>
             </li>
         </ul>
