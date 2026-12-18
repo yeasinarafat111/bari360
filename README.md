@@ -23,6 +23,20 @@ Production uses the committed `application-prod.yml` (no secrets, everything fro
 
 Rules: the live Applink password is never committed, never in `.env.example`, never in chat or CI, and never on a laptop. Applink only accepts calls from the allow-listed server IP, so a laptop could not use it anyway (E1303). To rotate the password, get the new one from Applink, edit `/etc/bari360/bari360.env`, then `sudo systemctl restart bari360`. In prod the app refuses to start and names every missing setting (`APPLINK_APP_ID`, `APPLINK_PASSWORD`, `APPLINK_BASE_URL`, `DB_URL`, `DB_USER`, `DB_PASSWORD`, `APP_BASE_URL`); `APP_BASE_URL` must be the public `https://` address with no trailing slash, and it is the address used in SMS texts.
 
+## Accounts, Applink binding and notifications
+- **Sign-in is phone + 6-digit PIN** (BCrypt). Five wrong PINs lock the account for 15 minutes. "Keep me signed in" keeps a 30-day cookie (only its hash is stored). There is no SMS sign-in code: Applink only delivers SMS to numbers subscribed to the app, so a code could not reach new users.
+- **Sign-up asks the role** (tenant, landlord or technician; never admin or inspector). `/login?role=technician&next=/technicians/apply` pre-selects the role and returns there; `next` is followed only for same-site paths. `/technicians/apply` needs a technician account.
+- **Landlords bind to Applink once**, right after sign-up: consent box, then `/otp/request` and `/otp/verify`. The `subscriberId` Applink returns is opaque (with number masking on it looks like `tel:<base64>:operator`); it is stored exactly as given on the user and in the `subscriptions` mirror (status REGISTERED), and landlord features unlock. Login never calls Applink.
+- **Tenants and technicians make no Applink call.** Their phone is shown to the landlord or customer for trust, and they get **in-app notifications** (bell in the top bar, `/notifications`).
+- **Notifier:** every event goes through `Notifier`, which uses two channels: `InAppNotifier` (always) and `SmsNotifier` (only when the recipient has a REGISTERED mirror row, sent to the stored subscriberId; anyone else is skipped silently).
+- **Everything Applink sends is matched on subscriberId, never on the phone:** `/sms/receive` commands, `/subscription/notify` and the reconcile job. SubscriberIds are masked in logs (`sub#a1b2c3`).
+- **Optional free alerts app:** set `APPLINK_ALERTS_APP_ID` and `APPLINK_ALERTS_PASSWORD` (empty = off, the default). Tenants and technicians then see "Get free SMS alerts" on `/notifications` (consent, then the OTP of that app), and `SmsNotifier` texts them through that app.
+- **SMS length:** advertisements are on, so every text in `MessageTemplates` is plain ASCII and at most 100 characters (a unit test fails otherwise).
+- **Dev:** `./mvnw spring-boot:run` with the dev profile seeds demo accounts with PIN `123456` (dev only): landlord `01000000010`, tenant `01000000011`, admin `01000000091`, inspector `01000000092`. Never use this PIN anywhere else.
+
+### Live demo data (opt-in)
+`BARI360_DEMO_DATA=true` plus `BARI360_DEMO_PIN=<6 digits>` (no default) seeds a demo world once (idempotent): 3 landlords with buildings in Mirpur, Dhanmondi and Uttara, 6 tenants, 3 months of rent, 10 technicians (2 pending) and jobs in every state with a held, a disputed and a released payment. Every row has `demo=true` and shows a "Demo" badge. Phones are fake (8801000000001 to 8801000000099) and never subscribed, so no SMS is ever sent to them. Only two accounts can sign in, with the demo PIN: Demo Landlord `8801000000001` and Demo Technician `8801000000002`; `/login` shows a "Try the demo" box. Without the variable nothing is seeded.
+
 ## SMS keyword (short code 21213, keyword `bari360`)
 Send these to 21213 from a registered number (replies go out as SMS):
 
@@ -30,7 +44,7 @@ Send these to 21213 from a registered number (replies go out as SMS):
 |---|---|---|
 | `bari360 code` | landlord | building name(s) and Bari Code(s) |
 | `bari360 rent` | tenant | this month's rent: due or paid |
-| `bari360 stop` (or `off`) | anyone | turns off every text except sign-in codes and replies to your own commands |
+| `bari360 stop` (or `off`) | anyone | turns off every text except replies to your own commands |
 | `bari360 start` | anyone | turns texts back on |
 | `bari360 unsub` | anyone; landlords also lose the plan | texts off, and a landlord's plan is unsubscribed through Applink (action 0) with an SMS confirmation |
 | `bari360 help` (or anything else) | anyone registered | the list of commands |
@@ -38,7 +52,7 @@ Send these to 21213 from a registered number (replies go out as SMS):
 Unknown numbers get "Sign up at <APP_BASE_URL> to use Bari360." (except for stop, off, start and unsub, which work for every number). Commands ignore case and extra spaces. To add a command, add one `SmsCommand` class in `sms/`.
 
 ## Opt-out, plan cancellation and legal pages
-- **Texts:** `bari360 stop` stores an opt-out for that number (table `sms_opt_outs`). `SmsSender` drops every notification to an opted-out number; sign-in codes and replies to the person's own command (including the stop and start answers) are always sent (`SmsKind.SIGN_IN`, `SmsKind.REPLY`).
+- **Texts:** `bari360 stop` stores an opt-out for that number (table `sms_opt_outs`). `SmsSender` drops every notification to an opted-out number; replies to the person's own command (including the stop and start answers) are always sent (`SmsKind.REPLY`). Opt-outs and every command are keyed by the Applink subscriberId, not the phone.
 - **Plan:** landlords can stop the plan with the *Stop plan* button on `/plan` (a confirmation page comes first) or with `bari360 unsub`. Both call Applink Subscription with action `0`, go by the returned `subscriptionStatus`, update the local mirror and confirm by SMS. Starting again needs the consent tick again.
 - **Pages:** `/terms`, `/privacy` (what is stored, why, how to delete) and `/support` are public and linked from every footer and from the plan consent box. Set `SUPPORT_PHONE` and `SUPPORT_EMAIL` in `/etc/bari360/bari360.env` so `/support` shows them.
 - **Callbacks** are acknowledged with S1000 first and processed afterwards on a small bounded thread pool (2 to 4 threads, 200 queued); repeats are dropped by the dedupe table.
@@ -48,7 +62,7 @@ Unknown numbers get "Sign up at <APP_BASE_URL> to use Bari360." (except for stop
 - **Disputes:** within 3 days of closing the customer can open a dispute with a reason and photos. Admin assigns an inspector (`/admin/disputes`), who fills the per-trade checklist at `/inspector`. Technician right: `RELEASE_DUE`. Technician wrong: `REFUNDED` (admin records the transfer) or `REDO_ORDERED` (a free redo job for another verified technician; the money is released to them when the redo job is closed). The original technician loses the dispute (a strike in the trust score through `Job.disputeLost`) and gets a mandatory training record.
 - **Audit:** every state change goes through `PaymentLedger` and is written to `payment_events` (who, when, from, to, note). Money is `BigDecimal`.
 - **Gateway:** `PaymentGateway` (initiate, verify) has one implementation, `ManualPaymentGateway`. An online gateway can be added later as a second implementation; the job page already shows a disabled "coming soon" option.
-- **Staff:** `BARI360_ADMIN_PHONES` (plus `ADMIN_PHONE`) and `BARI360_INSPECTOR_PHONES` decide who is admin or inspector at sign-in. Technicians add their payout details at `/technician/profile`; the number is masked everywhere except for admin.
+- **Staff:** `BARI360_ADMIN_PHONES` (plus `ADMIN_PHONE`) and `BARI360_INSPECTOR_PHONES` are provisioned at startup with the 6-digit PIN `BARI360_STAFF_PIN`; they cannot sign up through the form. Technicians add their payout details at `/technician/profile`; the number is masked everywhere except for admin.
 - **Config:** see `deploy/bari360.env.example` (`BARI360_PAY_BANK_*`, `BARI360_PAY_BKASH`, `BARI360_UPLOAD_DIR` (photos, shared with technician documents), commission per trade). On an existing PostgreSQL database `SchemaUpgrade` drops the old enum CHECK constraints (users role, jobs status, technician verification status, evidence kind) at startup so the new values are accepted.
 
 ## Deploy to Azure
@@ -124,7 +138,7 @@ All three always answer `{"statusCode":"S1000","statusDetail":"Success"}`, ignor
 ```bash
 curl https://172.197.222.180/actuator/health      # {"status":"UP"}
 ```
-Then sign in with a whitelisted team number. Only `/actuator/health` is exposed; there is no H2 console and no demo data in production.
+Then create an account (landlords confirm their number once with the Applink code). Only `/actuator/health` is exposed; there is no H2 console and no demo data in production.
 
 ## AI tools used
 - Claude Code (Anthropic)

@@ -29,7 +29,7 @@ com.southpawn.bari360
   applink/       ApplinkClient (SMS send, OTP request/verify, subscription status)
                  ApplinkCallbackController (/sms/report, /sms/receive, /subscription/notify)
                  dto/ (request/response records)
-  auth/          SMS sign-in code flow, session user
+  auth/          phone + PIN sign-in (BCrypt), remember-me, session user
   building/      Building, Flat, BariCodeService
   tenancy/       Tenancy (REQUESTED/APPROVED/ENDED), requests + approval
   rent/          RentRecord, reminder scheduler
@@ -46,14 +46,14 @@ templates/       Thymeleaf pages, one folder per module
 - `rent_records`: id, tenancyId, month (YYYY-MM), amount, paidOn (nullable)
 - `technicians`: id, userId, trade, nidLast4, verificationStatus, rating
 - `jobs`: id, requesterId, technicianId, description, status, price
-- `sign_in_codes`: phone, codeHash, expiresAt, attempts
+- `notifications`: userId, text, link, readFlag, createdAt (in-app bell)
 - `subscriptions`: landlordId, status (from Applink), lastChargedAt, otpReferenceNo
 
 ## Applink rules (follow the installed Applink skill; it wins if anything here conflicts)
 - Base URL `https://api.applink.com.bd`. Credentials go in the JSON body: `applicationId`, `password`.
 - Read `statusCode` (S1000 = success), never trust HTTP 200 alone.
 - Addresses use `tel:8801XXXXXXXXX`.
-- **Sign-in is NOT Applink OTP.** We generate our own 6-digit code and send it with `/sms/send`.
+- **Sign-in is NOT Applink OTP.** It is phone + 6-digit PIN. SMS only reaches numbers subscribed to the app, so notifications go through `Notifier` (in-app always, SMS only to subscribed users). Subscriber ids are opaque (masked): match on them, never on the phone, and never log them unmasked. Every SMS text: ASCII, at most 100 characters.
 - Applink OTP (`/otp/request`, `/otp/verify`) is used only when a landlord starts the paid plan. Verified OTP activates the subscription.
 - Before landlord-only features, check `/subscription/getSubscriberChargingInfo`. REGISTERED = allowed, TEMPORARY_BLOCKED = show top-up message.
 - Never retry OTP by requesting a new one; retry verify with the same reference.
