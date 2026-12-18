@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+<!--/* The notification bell with an unread count. Uses the model attribute unreadCount (GlobalModelAdvice). */-->
+<a th:fragment="bell" class="b-bell" href="/notifications" th:attr="aria-label=${unreadCount > 0} ? 'Notifications, ' + ${unreadCount} + ' unread' : 'Notifications'">
+    <i class="bi bi-bell"></i>
+    <span th:if="${unreadCount > 0}" class="b-bell__count" th:text="${unreadCount > 99 ? '99+' : unreadCount}">3</span>
+</a>
+</body>
+</html>

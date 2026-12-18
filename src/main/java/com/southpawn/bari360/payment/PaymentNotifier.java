@@ -1,7 +1,7 @@
 package com.southpawn.bari360.payment;
 
 import com.southpawn.bari360.applink.MessageTemplates;
-import com.southpawn.bari360.applink.SmsSender;
+import com.southpawn.bari360.notify.Notifier;
 import java.math.BigDecimal;
 import org.springframework.stereotype.Component;
 
@@ -9,10 +9,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class PaymentNotifier {
 
-    private final SmsSender sms;
+    private final Notifier notifier;
 
-    public PaymentNotifier(SmsSender sms) {
-        this.sms = sms;
+    public PaymentNotifier(Notifier notifier) {
+        this.notifier = notifier;
     }
 
     public void paymentConfirmed(JobParties p, BigDecimal amount) {
@@ -61,6 +61,6 @@ public class PaymentNotifier {
     }
 
     private void send(String phone, String text) {
-        SmsSender.quietly(sms, phone, text);
+        notifier.notify(phone, text);
     }
 }

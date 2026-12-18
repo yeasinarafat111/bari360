@@ -1,7 +1,7 @@
 package com.southpawn.bari360.technician;
 
 import com.southpawn.bari360.applink.MessageTemplates;
-import com.southpawn.bari360.applink.SmsSender;
+import com.southpawn.bari360.notify.Notifier;
 import com.southpawn.bari360.auth.Role;
 import com.southpawn.bari360.auth.User;
 import com.southpawn.bari360.auth.UserRepository;
@@ -30,7 +30,7 @@ public class TechnicianOnboardingService {
     private final EvidenceFileRepository evidenceFiles;
     private final UserRepository users;
     private final EvidenceStorage storage;
-    private final SmsSender sms;
+    private final Notifier notifier;
 
     public TechnicianOnboardingService(TechnicianRepository technicians,
                                        TechnicianReferenceRepository references,
@@ -39,7 +39,7 @@ public class TechnicianOnboardingService {
                                        EvidenceFileRepository evidenceFiles,
                                        UserRepository users,
                                        EvidenceStorage storage,
-                                       SmsSender sms) {
+                                       Notifier notifier) {
         this.technicians = technicians;
         this.references = references;
         this.skillTests = skillTests;
@@ -47,7 +47,7 @@ public class TechnicianOnboardingService {
         this.evidenceFiles = evidenceFiles;
         this.users = users;
         this.storage = storage;
-        this.sms = sms;
+        this.notifier = notifier;
     }
 
     public record ApplyCommand(
@@ -275,7 +275,7 @@ public class TechnicianOnboardingService {
         ref.setPhone(phone);
         ref.setCode(generateCode());
         references.save(ref);
-        SmsSender.quietly(sms, phone, MessageTemplates.referenceConfirmRequest(applicantName, ref.getCode()));
+        notifier.notify(phone, MessageTemplates.referenceConfirmRequest(applicantName, ref.getCode()));
     }
 
     private String generateCode() {

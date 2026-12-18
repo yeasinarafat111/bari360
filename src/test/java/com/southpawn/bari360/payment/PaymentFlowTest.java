@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
-import com.southpawn.bari360.applink.SmsSender;
+import com.southpawn.bari360.notify.Notifier;
 import com.southpawn.bari360.auth.*;
 import com.southpawn.bari360.technician.*;
 import java.math.BigDecimal;
@@ -40,7 +40,7 @@ class PaymentFlowTest {
     @Autowired DisputeRepository disputeRepo;
     @Autowired TrainingRecordRepository trainingRepo;
     @Autowired DisputePhotoRepository photoRepo;
-    @MockitoBean SmsSender sms;
+    @MockitoBean Notifier sms;
 
     User customer, techUser, inspector;
     Technician tech;
@@ -48,7 +48,7 @@ class PaymentFlowTest {
 
     @BeforeEach
     void setUp() {
-        when(sms.send(anyString(), anyString())).thenReturn(true);
+        when(sms.notify(anyString(), anyString())).thenReturn(true);
         customer = user("Customer", Role.TENANT);
         techUser = user("Tariq", Role.TECHNICIAN);
         inspector = user("Ina", Role.INSPECTOR);
@@ -194,8 +194,8 @@ class PaymentFlowTest {
         assertNotNull(e.getAt());
         assertNotNull(e.getNote());
 
-        verify(sms).send(eq(customer.getPhone()), contains("received your payment of BDT 2,000"));
-        verify(sms).send(eq(techUser.getPhone()), contains("You can start the work"));
+        verify(sms).notify(eq(customer.getPhone()), contains("got your payment of BDT 2,000"));
+        verify(sms).notify(eq(techUser.getPhone()), contains("Start work."));
         assertEquals(PaymentService.Outcome.NOT_ALLOWED, payments.confirm(ADMIN, p.getId()), "cannot confirm twice");
     }
 
@@ -208,7 +208,7 @@ class PaymentFlowTest {
         Payment after = paymentRepo.findById(p.getId()).orElseThrow();
         assertEquals(PaymentState.AWAITING_PAYMENT, after.getState());
         assertNull(after.getCustomerReference());
-        verify(sms).send(eq(customer.getPhone()), contains("could not match"));
+        verify(sms).notify(eq(customer.getPhone()), contains("could not match"));
     }
 
     // ---- hold and the hourly job ----
@@ -274,8 +274,8 @@ class PaymentFlowTest {
         Payment after = paymentRepo.findById(p.getId()).orElseThrow();
         assertEquals(PaymentState.DISPUTED, after.getState());
         assertEquals(DisputeService.Outcome.NOT_ALLOWED, disputes.open(customer.getId(), p.getId(), "Again", null));
-        verify(sms).send(eq(customer.getPhone()), contains("dispute is open"));
-        verify(sms).send(eq(techUser.getPhone()), contains("opened a dispute"));
+        verify(sms).notify(eq(customer.getPhone()), contains("dispute is open"));
+        verify(sms).notify(eq(techUser.getPhone()), contains("opened a dispute"));
         assertEquals("CUSTOMER", events(after).get(events(after).size() - 1).getActorLabel());
     }
 
@@ -304,9 +304,9 @@ class PaymentFlowTest {
 
         assertEquals(DisputeService.Outcome.DONE, disputes.assign(ADMIN, d.getId(), inspector.getId()));
         assertEquals(DisputeStatus.ASSIGNED, disputeRepo.findById(d.getId()).orElseThrow().getStatus());
-        verify(sms).send(eq(inspector.getPhone()), contains("assigned a Bari360 AC dispute"));
-        verify(sms).send(eq(customer.getPhone()), contains("inspector was assigned"));
-        verify(sms).send(eq(techUser.getPhone()), contains("inspector was assigned"));
+        verify(sms).notify(eq(inspector.getPhone()), contains("dispute assigned to you"));
+        verify(sms).notify(eq(customer.getPhone()), contains("inspector was assigned"));
+        verify(sms).notify(eq(techUser.getPhone()), contains("inspector was assigned"));
 
         User other = user("Other inspector", Role.INSPECTOR);
         assertEquals(DisputeService.Outcome.NOT_FOUND, disputes.recordVerdict(other.getId(), d.getId(), verdict(Verdict.TECHNICIAN_RIGHT, null), null));
@@ -335,8 +335,8 @@ class PaymentFlowTest {
         assertEquals(0, technicians.findById(tech.getId()).orElseThrow().getDisputeLosses());
         assertEquals(PaymentState.DISPUTED, events(p).get(events(p).size() - 1).getFromState());
         assertEquals("INSPECTOR", events(p).get(events(p).size() - 1).getActorLabel());
-        verify(sms).send(eq(customer.getPhone()), contains("done correctly"));
-        verify(sms).send(eq(techUser.getPhone()), contains("payout of BDT 2,000"));
+        verify(sms).notify(eq(customer.getPhone()), contains("done correctly"));
+        verify(sms).notify(eq(techUser.getPhone()), contains("Payout of BDT 2,000"));
     }
 
     @Test
@@ -351,8 +351,8 @@ class PaymentFlowTest {
         assertEquals(1, records.size());
         assertTrue(records.get(0).getNotes().startsWith("MANDATORY"));
         assertEquals(1, payments.refundsDue().size());
-        verify(sms).send(eq(customer.getPhone()), contains("will refund BDT 2,000"));
-        verify(sms).send(eq(techUser.getPhone()), contains("strike and a training task"));
+        verify(sms).notify(eq(customer.getPhone()), contains("will refund BDT 2,000"));
+        verify(sms).notify(eq(techUser.getPhone()), contains("strike and a training task"));
 
         assertEquals(PaymentService.Outcome.BAD_INPUT, payments.recordRefund(ADMIN, p.getId(), "x"));
         assertEquals(PaymentService.Outcome.DONE, payments.recordRefund(ADMIN, p.getId(), "REFUND-5566"));
@@ -361,7 +361,7 @@ class PaymentFlowTest {
         assertEquals(PaymentState.REFUNDED, done.getState());
         assertTrue(payments.refundsDue().isEmpty());
         assertEquals(PaymentService.Outcome.NOT_ALLOWED, payments.recordRefund(ADMIN, p.getId(), "REFUND-5566"));
-        verify(sms).send(eq(customer.getPhone()), contains("sent your refund of BDT 2,000"));
+        verify(sms).notify(eq(customer.getPhone()), contains("sent your refund of BDT 2,000"));
     }
 
     @Test
@@ -393,7 +393,7 @@ class PaymentFlowTest {
         assertEquals(PaymentState.RELEASE_DUE, released.getState());
         assertNotNull(released.getReleaseDueAt());
         assertNotEquals(0L, other.getId());
-        verify(sms).send(eq(customer.getPhone()), contains("will redo it for free"));
+        verify(sms).notify(eq(customer.getPhone()), contains("will redo it free"));
     }
 
     @Test
@@ -459,7 +459,7 @@ class PaymentFlowTest {
         assertEquals(new BigDecimal("1800.00"), done.getNetAmount());
         assertEquals("TRX-778899", done.getPayoutReference());
         assertNotNull(done.getReleasedAt());
-        verify(sms).send(eq(techUser.getPhone()), contains("payout of BDT 1,800"));
+        verify(sms).notify(eq(techUser.getPhone()), contains("payout of BDT 1,800"));
         assertEquals(PaymentService.Outcome.NOT_ALLOWED, payments.recordPayout(ADMIN, p.getId(), "TRX-778899"));
         assertTrue(payments.payoutsDue().isEmpty());
     }

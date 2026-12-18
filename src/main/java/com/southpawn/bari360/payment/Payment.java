@@ -82,4 +82,8 @@ public class Payment {
     public boolean referenceSubmitted() {
         return customerReference != null;
     }
+
+    /** True for rows created by ProdDemoSeeder (BARI360_DEMO_DATA=true). Shown with a small "Demo" badge. */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean demo;
 }

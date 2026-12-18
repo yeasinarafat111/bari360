@@ -14,5 +14,6 @@ spring:
 bari360:
   plan-check: false   # dev: skip the landlord plan check
   staff:   # dev: sign in with these numbers to try the admin and inspector pages
-    admin-phones: '01000000001'
-    inspector-phones: '01000000002'
+    admin-phones: '01000000091'
+    inspector-phones: '01000000092'
+    initial-pin: '123456'   # dev only: admin and inspector sign in with this PIN

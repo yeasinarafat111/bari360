@@ -21,6 +21,12 @@ applink:
   base-url: ${APPLINK_BASE_URL:http://127.0.0.1:8089}
 
 bari360:
+  demo:   # live demo data for the jury: off unless BARI360_DEMO_DATA=true; the PIN has no default
+    enabled: ${BARI360_DEMO_DATA:false}
+    pin: ${BARI360_DEMO_PIN:}
+  alerts:   # optional second Applink app for free alerts to tenants and technicians; empty app-id = disabled
+    app-id: ${APPLINK_ALERTS_APP_ID:}
+    password: ${APPLINK_ALERTS_PASSWORD:}
   plan-check: ${PLAN_CHECK:true}   # landlord-only routes need an active plan
   app-url: ${APP_BASE_URL:http://localhost:8080}   # used in SMS replies
   support:
@@ -29,6 +35,7 @@ bari360:
   staff:   # comma separated phones (01XXXXXXXXX or 8801XXXXXXXXX); the role is applied at sign-in
     admin-phones: ${BARI360_ADMIN_PHONES:},${ADMIN_PHONE:}
     inspector-phones: ${BARI360_INSPECTOR_PHONES:}
+    initial-pin: ${BARI360_STAFF_PIN:}   # 6 digits; sets the first PIN of the staff accounts above
   pay:     # where customers pay Bari360, and what Bari360 keeps per trade (percent)
     bank-name: ${BARI360_PAY_BANK_NAME:}
     bank-account-name: ${BARI360_PAY_BANK_ACCOUNT_NAME:}

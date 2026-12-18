@@ -19,8 +19,13 @@ public class Subscription {
     @Id
     private Long landlordId;
 
-    /** Subscriber phone (8801XXXXXXXXX), as sent by Applink without the "tel:" prefix. */
+    /** The Applink address, opaque (may be "tel:<base64>:operator"), exactly as Applink returned it. Never log it unmasked. */
+    @Column(length = 255)
     private String subscriberId;
+
+    /** Which Applink app this row belongs to: MAIN (landlord plan) or ALERTS (free alerts for tenants/technicians). */
+    @Column(length = 10)
+    private String appKey = "MAIN";
 
     private String status; // as reported by Applink
     private Instant statusUpdatedAt; // timestamp of the notification that set status; older ones are ignored
@@ -38,4 +43,8 @@ public class Subscription {
     private String otpReferenceNo;
     private Instant otpRequestedAt;
     private int otpAttempts;
+
+    /** True for rows created by ProdDemoSeeder (BARI360_DEMO_DATA=true). Shown with a small "Demo" badge. */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean demo;
 }

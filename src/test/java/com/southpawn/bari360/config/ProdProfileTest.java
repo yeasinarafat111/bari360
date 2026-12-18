@@ -31,8 +31,7 @@ class ProdProfileTest {
     @Test
     void devOnlyBeansAreAbsent() {
         assertEquals(0, context.getBeanNamesForType(DemoDataSeeder.class).length);
-        assertFalse(context.containsBean("devSignInCodeLog"));   // would log sign-in codes
-        assertTrue(context.containsBean("noopSignInCodeLog"));
+        assertEquals(0, context.getBeanNamesForType(com.southpawn.bari360.seed.ProdDemoSeeder.class).length); // opt-in only
     }
 
     @Test
@@ -44,6 +43,14 @@ class ProdProfileTest {
     void h2ConsoleIsOffAndTheLandlordPlanCheckIsOn() throws Exception {
         mvc.perform(get("/h2-console")).andExpect(status().isNotFound());
         mvc.perform(get("/building")).andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    void signedOutVisitorsAreSentToSignInWithTheRightRoleAndReturnPath() throws Exception {
+        mvc.perform(get("/technicians/apply")).andExpect(redirectedUrl("/login?role=technician&next=/technicians/apply"));
+        mvc.perform(get("/notifications")).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/login")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Try the demo"))));
     }
 
     @Test

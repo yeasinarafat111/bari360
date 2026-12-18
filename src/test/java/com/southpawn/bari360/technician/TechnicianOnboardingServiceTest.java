@@ -6,7 +6,7 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-import com.southpawn.bari360.applink.SmsSender;
+import com.southpawn.bari360.notify.Notifier;
 import com.southpawn.bari360.auth.Role;
 import com.southpawn.bari360.auth.User;
 import com.southpawn.bari360.auth.UserRepository;
@@ -33,7 +33,7 @@ class TechnicianOnboardingServiceTest {
     @Mock EvidenceFileRepository evidenceFiles;
     @Mock UserRepository users;
     @Mock EvidenceStorage storage;
-    @Mock SmsSender sms;
+    @Mock com.southpawn.bari360.notify.Notifier sms;
 
     TechnicianOnboardingService service;
     User applicant;
@@ -82,8 +82,8 @@ class TechnicianOnboardingServiceTest {
         assertNotNull(t.getNidPhotoId());
         assertNotNull(t.getSelfiePhotoId());
         verify(references, times(2)).save(any(TechnicianReference.class));
-        verify(sms).send(eq("8801711111111"), contains("bari360 ref "));
-        verify(sms).send(eq("8801822222222"), contains("bari360 ref "));
+        verify(sms).notify(eq("8801711111111"), contains("bari360 ref "));
+        verify(sms).notify(eq("8801822222222"), contains("bari360 ref "));
     }
 
     @Test

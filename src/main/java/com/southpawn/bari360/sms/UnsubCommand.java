@@ -39,9 +39,9 @@ public class UnsubCommand implements SmsCommand {
 
     @Override
     public String reply(User sender) {
-        preferences.optOut(sender.getPhone());
+        preferences.optOut(sender.smsAddress());
         if (sender.getId() == null || sender.getRole() != Role.LANDLORD) return MessageTemplates.optedOut();
-        return switch (plans.stopPlan(sender.getId(), sender.getPhone())) {
+        return switch (plans.stopPlan(sender.getId())) {
             case STOPPED -> MessageTemplates.planStoppedAndOptedOut();
             case FAILED -> MessageTemplates.planStopFailed();
         };

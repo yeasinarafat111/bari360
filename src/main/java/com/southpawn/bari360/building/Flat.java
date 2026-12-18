@@ -24,4 +24,8 @@ public class Flat {
 
     private String label;
     private BigDecimal monthlyRent;
+
+    /** True for rows created by ProdDemoSeeder (BARI360_DEMO_DATA=true). Shown with a small "Demo" badge. */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean demo;
 }

@@ -5,7 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
-import com.southpawn.bari360.applink.SmsSender;
+import com.southpawn.bari360.notify.Notifier;
 import com.southpawn.bari360.auth.User;
 import com.southpawn.bari360.auth.UserRepository;
 import com.southpawn.bari360.building.Building;
@@ -33,7 +33,7 @@ class RentServiceTest {
     FlatRepository flats = mock(FlatRepository.class);
     BuildingRepository buildings = mock(BuildingRepository.class);
     UserRepository users = mock(UserRepository.class);
-    SmsSender sms = mock(SmsSender.class);
+    Notifier sms = mock(Notifier.class);
     Clock clock = Clock.fixed(Instant.parse("2026-12-15T10:00:00Z"), ZoneOffset.UTC);
     RentService service = new RentService(records, tenancies, flats, buildings, users, sms, clock);
 
@@ -73,7 +73,7 @@ class RentServiceTest {
             if (saved.getId() == null) saved.setId(500L);
             return saved;
         });
-        when(sms.send(anyString(), anyString())).thenReturn(true);
+        when(sms.notify(anyString(), anyString())).thenReturn(true);
     }
 
     static long anyLong() { return org.mockito.ArgumentMatchers.anyLong(); }
@@ -115,7 +115,7 @@ class RentServiceTest {
         when(records.findById(500L)).thenReturn(Optional.of(r));
         assertEquals(PaidOutcome.PAID, service.markPaid(LANDLORD, 500L));
         assertEquals(LocalDate.of(2026, 12, 15), r.getPaidOn());
-        verify(sms).send(TENANT_PHONE, "Rent received: BDT 12,000 for 2026-12. Thank you. - Bari360");
+        verify(sms).notify(TENANT_PHONE, "Rent received: BDT 12,000 for 2026-12. Thank you. - Bari360");
         assertEquals(BigDecimal.valueOf(12000), service.thisMonth(LANDLORD).collected());
     }
 
@@ -125,7 +125,7 @@ class RentServiceTest {
         when(records.findById(500L)).thenReturn(Optional.of(r));
         service.markPaid(LANDLORD, 500L);
         assertEquals(PaidOutcome.ALREADY_PAID, service.markPaid(LANDLORD, 500L));
-        verify(sms, times(1)).send(anyString(), anyString());
+        verify(sms, times(1)).notify(anyString(), anyString());
     }
 
     @Test
@@ -141,7 +141,7 @@ class RentServiceTest {
     void aFailingReceiptSmsStillLeavesTheRentPaid() {
         var r = unpaid();
         when(records.findById(500L)).thenReturn(Optional.of(r));
-        when(sms.send(anyString(), anyString())).thenThrow(new IllegalStateException("boom"));
+        when(sms.notify(anyString(), anyString())).thenReturn(false);
         assertEquals(PaidOutcome.PAID, service.markPaid(LANDLORD, 500L));
         assertNotNull(r.getPaidOn());
     }
@@ -149,12 +149,12 @@ class RentServiceTest {
     @Test
     void remindTextsTheTenantWhenRentIsDue() {
         assertEquals(ReminderOutcome.SENT, service.remind(LANDLORD, TENANCY));
-        verify(sms).send(TENANT_PHONE, "Rent reminder: BDT 12,000 for 2026-12 is due. - Bari360");
+        verify(sms).notify(TENANT_PHONE, "Rent reminder: BDT 12,000 for 2026-12 is due. - Bari360");
     }
 
     @Test
     void remindReportsAFailedSmsInsteadOfThrowing() {
-        when(sms.send(anyString(), anyString())).thenReturn(false);
+        when(sms.notify(anyString(), anyString())).thenReturn(false);
         assertEquals(ReminderOutcome.SMS_FAILED, service.remind(LANDLORD, TENANCY));
     }
 

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Notifications')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: navbar('notifications')}"></th:block>
+<main class="b-page">
+    <th:block th:replace="~{fragments/page-header :: header('Notifications', 'Updates about your home, jobs and payments.', null)}"></th:block>
+
+    <div th:if="${offerAlerts}" class="b-card mb-4">
+        <h2 class="h5"><i class="bi bi-chat-dots"></i> Get free SMS alerts</h2>
+        <p class="text-muted">Also get these updates as a text message. It is free.</p>
+        <form th:action="@{/alerts/start}" method="post" class="mb-3">
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="alertsConsent" name="consent" value="true">
+                <label class="form-check-label" for="alertsConsent" th:text="${alertsConsentText}">I agree</label>
+            </div>
+            <button class="btn btn-outline-primary" type="submit"><i class="bi bi-send"></i>Send me a code</button>
+        </form>
+        <form th:action="@{/alerts/verify}" method="post" class="b-inline-form">
+            <label class="form-label" for="alertsOtp">Code from the SMS</label>
+            <input class="form-control b-code-input" id="alertsOtp" name="otp" inputmode="numeric" maxlength="8" autocomplete="one-time-code" required>
+            <button class="btn btn-outline-primary mt-2" type="submit"><i class="bi bi-check2-circle"></i>Turn on alerts</button>
+        </form>
+    </div>
+
+    <div class="b-card">
+        <div th:if="${#lists.isEmpty(items)}">
+            <th:block th:replace="~{fragments/empty-state :: empty('bell', 'Nothing new yet', 'Updates about your home, jobs and payments show up here.', null, null)}"></th:block>
+        </div>
+        <th:block th:unless="${#lists.isEmpty(items)}">
+            <form th:action="@{/notifications/read-all}" method="post" class="mb-3">
+                <button class="btn btn-outline-primary" type="submit"><i class="bi bi-check2-all"></i>Mark all as read</button>
+            </form>
+            <div th:each="n : ${items}" class="b-notif" th:classappend="${n.readFlag} ? 'b-notif--read'">
+                <span class="b-notif__dot" aria-hidden="true"></span>
+                <div class="flex-grow-1">
+                    <div class="b-notif__text" th:text="${n.text}">Message</div>
+                    <div class="b-notif__time" th:text="${n.when}">now</div>
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <a th:if="${n.link != null}" class="btn btn-outline-primary btn-sm" th:href="${n.link}"><i class="bi bi-box-arrow-up-right"></i>Open</a>
+                        <form th:unless="${n.readFlag}" th:action="@{/notifications/{id}/read(id=${n.id})}" method="post" class="m-0">
+                            <button class="btn btn-outline-primary btn-sm" type="submit"><i class="bi bi-check2"></i>Mark read</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </th:block>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

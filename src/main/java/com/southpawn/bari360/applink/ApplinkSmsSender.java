@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 
 /** SmsSender backed by Applink /sms/send. Notifications to a number that sent "stop" are not sent. */
 @Component
+@org.springframework.context.annotation.Primary
 public class ApplinkSmsSender implements SmsSender {
 
     private static final Logger log = LoggerFactory.getLogger(ApplinkSmsSender.class);

@@ -1,7 +1,7 @@
 package com.southpawn.bari360.rent;
 
 import com.southpawn.bari360.applink.MessageTemplates;
-import com.southpawn.bari360.applink.SmsSender;
+import com.southpawn.bari360.notify.Notifier;
 import com.southpawn.bari360.auth.User;
 import com.southpawn.bari360.auth.UserRepository;
 import com.southpawn.bari360.building.Building;
@@ -35,17 +35,17 @@ public class RentService {
     private final FlatRepository flats;
     private final BuildingRepository buildings;
     private final UserRepository users;
-    private final SmsSender sms;
+    private final Notifier notifier;
     private final Clock clock;
 
     public RentService(RentRecordRepository records, TenancyRepository tenancies, FlatRepository flats,
-                       BuildingRepository buildings, UserRepository users, SmsSender sms, Clock clock) {
+                       BuildingRepository buildings, UserRepository users, Notifier notifier, Clock clock) {
         this.records = records;
         this.tenancies = tenancies;
         this.flats = flats;
         this.buildings = buildings;
         this.users = users;
-        this.sms = sms;
+        this.notifier = notifier;
         this.clock = clock;
     }
 
@@ -95,7 +95,7 @@ public class RentService {
         r.setPaidOn(LocalDate.now(clock.withZone(DHAKA)));
         records.save(r);
         tenantPhone(r.getTenancyId()).ifPresent(phone ->
-                SmsSender.quietly(sms, phone, MessageTemplates.rentReceipt(r.getAmount(), r.getMonth())));
+                notifier.notify(phone, MessageTemplates.rentReceipt(r.getAmount(), r.getMonth())));
         return PaidOutcome.PAID;
     }
 
@@ -104,7 +104,7 @@ public class RentService {
         Optional<RentRecord> due = createMonthlyRecords(tenancyId, currentMonth()).filter(r -> r.getPaidOn() == null);
         if (due.isEmpty()) return ReminderOutcome.NOTHING_DUE;
         String text = MessageTemplates.rentReminder(due.get().getAmount(), due.get().getMonth());
-        boolean sent = tenantPhone(tenancyId).map(phone -> SmsSender.quietly(sms, phone, text)).orElse(false);
+        boolean sent = tenantPhone(tenancyId).map(phone -> notifier.notify(phone, text)).orElse(false);
         return sent ? ReminderOutcome.SENT : ReminderOutcome.SMS_FAILED;
     }
 

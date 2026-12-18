@@ -7,6 +7,7 @@
     <th:block th:replace="~{fragments/page-header :: headerMeta(${building.name}, ~{::facts}, ~{::planAction})}">
         <th:block th:fragment="facts">
             <span th:if="${building.addressNote != null and !#strings.isEmpty(building.addressNote)}"><i class="bi bi-signpost-2"></i><span th:text="${building.addressNote}"></span></span>
+            <th:block th:if="${building.demo}"><th:block th:replace="~{fragments/badge :: status('pending', 'Demo', null)}"></th:block></th:block>
             <span><i class="bi bi-geo-alt"></i><span th:text="${building.lat} + ', ' + ${building.lng}"></span></span>
         </th:block>
         <div th:fragment="planAction" class="b-page-head__action">

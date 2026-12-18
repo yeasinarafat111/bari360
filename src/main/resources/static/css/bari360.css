@@ -343,3 +343,15 @@ textarea.form-control { min-height: 0; }
 .b-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-control); border: 1px solid var(--border); background: var(--sky-50); }
 .b-photos a { display: block; min-height: 44px; }
 @media (max-width: 575.98px) { .b-kv { grid-template-columns: 1fr; } .b-kv dd { margin-bottom: var(--s-2); } }
+
+/* ---- Notifications bell and list ---- */
+.b-topbar__end { display: flex; align-items: center; gap: var(--s-2); }
+.b-bell { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: var(--radius-control); color: var(--sky-700); text-decoration: none; font-size: 1.25rem; }
+.b-bell:hover { background: var(--sky-50); color: var(--sky-800); }
+.b-bell__count { position: absolute; top: 4px; right: 2px; min-width: 1.25rem; height: 1.25rem; padding: 0 .3rem; border-radius: 999px; background: var(--danger); color: var(--surface); font: 700 .7rem/1.25rem var(--font-body); text-align: center; }
+.b-notif { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) 0; border-bottom: 1px solid var(--border); }
+.b-notif:last-child { border-bottom: 0; }
+.b-notif__dot { flex: none; width: .6rem; height: .6rem; margin-top: .5rem; border-radius: 50%; background: var(--sky-700); }
+.b-notif--read .b-notif__dot { background: var(--border); }
+.b-notif--read .b-notif__text { color: var(--text-muted); }
+.b-notif__time { color: var(--text-muted); font-size: .85rem; }

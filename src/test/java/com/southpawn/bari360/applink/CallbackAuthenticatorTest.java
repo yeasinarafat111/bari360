@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class CallbackAuthenticatorTest {
 
-    CallbackAuthenticator auth = new CallbackAuthenticator(new AppProperties("APP_1", "secret", "http://x"));
+    CallbackAuthenticator auth = new CallbackAuthenticator(new AppProperties("APP_1", "secret", "http://x"), new com.southpawn.bari360.config.AlertsProperties(null, null));
 
     @Test
     void notifyNeedsBothIdAndPassword() {
@@ -27,7 +27,7 @@ class CallbackAuthenticatorTest {
 
     @Test
     void missingConfiguredSecretNeverMatches() {
-        var open = new CallbackAuthenticator(new AppProperties("APP_1", null, "http://x"));
+        var open = new CallbackAuthenticator(new AppProperties("APP_1", null, "http://x"), new com.southpawn.bari360.config.AlertsProperties(null, null));
         assertFalse(open.notifyAllowed("APP_1", "anything"));
     }
 }

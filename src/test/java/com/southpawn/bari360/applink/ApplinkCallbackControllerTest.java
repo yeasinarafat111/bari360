@@ -64,6 +64,7 @@ class ApplinkCallbackControllerTest {
     Long landlord(String phone) {
         var u = new User();
         u.setPhone(phone);
+        u.setSubscriberId("tel:" + phone); // matched on the subscriberId, never on the phone
         u.setRole(Role.LANDLORD);
         return users.save(u).getId();
     }
@@ -97,7 +98,7 @@ class ApplinkCallbackControllerTest {
         }
         var sub = subscriptions.findById(id).orElseThrow();
         assertEquals("REGISTERED", sub.getStatus());
-        assertEquals("8801700000002", sub.getSubscriberId());
+        assertEquals("tel:8801700000002", sub.getSubscriberId());
         assertNotNull(sub.getLastChargedAt());
         assertNotNull(sub.getLastConfirmedAt());
         assertFalse(appender.list.isEmpty());
@@ -153,7 +154,7 @@ class ApplinkCallbackControllerTest {
 
     @Test
     void invalidFieldsAreDiscardedWithoutProcessing() throws Exception {
-        assertAck(json("/sms/receive", "{\"applicationId\":\"" + props.appId() + "\",\"sourceAddress\":\"not-a-number\",\"message\":\"x\"}"));
+        assertAck(json("/sms/receive", "{\"applicationId\":\"" + props.appId() + "\",\"sourceAddress\":\"<not an address>\",\"message\":\"x\"}"));
         landlord("8801700000004");
         assertAck(json("/subscription/notify", notify(props.appId(), props.password(), "8801700000004", "<script>")));
         verify(smsCommands, never()).handle(any());

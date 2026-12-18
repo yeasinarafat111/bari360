@@ -10,22 +10,22 @@ final class CallbackPayloads {
     private CallbackPayloads() {}
 
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_.-]{1,64}");
-    private static final Pattern ADDRESS = Pattern.compile("(tel:)?\\d{10,15}");
+    
     private static final Pattern STATUS = Pattern.compile("[A-Za-z_ ]{1,40}");
     private static final Pattern STAMP = Pattern.compile("\\d{10}|\\d{14}");
 
     static boolean valid(SmsCallback b) {
         return matches(ID, b.requestId()) && matches(STATUS, b.deliveryStatus())
-                && (b.destinationAddress() == null || matches(ADDRESS, b.destinationAddress()));
+                && (b.destinationAddress() == null || com.southpawn.bari360.auth.SubscriberIds.valid(b.destinationAddress()));
     }
 
     static boolean valid(SmsReceive b) {
-        return matches(ADDRESS, b.sourceAddress()) && b.message() != null && b.message().length() <= 1000
+        return com.southpawn.bari360.auth.SubscriberIds.valid(b.sourceAddress()) && b.message() != null && b.message().length() <= 1000
                 && (b.requestId() == null || matches(ID, b.requestId()));
     }
 
     static boolean valid(SubscriptionNotification b) {
-        return matches(ADDRESS, b.subscriberId()) && matches(STATUS, b.status())
+        return com.southpawn.bari360.auth.SubscriberIds.valid(b.subscriberId()) && matches(STATUS, b.status())
                 && (b.timeStamp() == null || matches(STAMP, b.timeStamp()));
     }
 

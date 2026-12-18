@@ -13,6 +13,7 @@
             <span class="d-flex flex-wrap gap-2">
                 <th:block th:replace="~{fragments/status :: job(${job.status})}"></th:block>
                 <th:block th:replace="~{fragments/status :: landlordApproval(${job.landlordApproval})}"></th:block>
+                <th:block th:if="${job.demo}"><th:block th:replace="~{fragments/badge :: status('pending', 'Demo', null)}"></th:block></th:block>
             </span>
             <strong th:if="${job.price != null}" th:text="'BDT ' + ${#numbers.formatDecimal(job.price, 1, 0)}">BDT 800</strong>
         </div>
