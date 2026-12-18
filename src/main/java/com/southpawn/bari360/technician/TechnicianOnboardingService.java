@@ -132,7 +132,7 @@ public class TechnicianOnboardingService {
     public boolean confirmReference(String phone, String code) {
         String normalized = normalizePhone(phone);
         if (normalized == null || blank(code)) return false;
-        Optional<TechnicianReference> found = references.findByCodeIgnoreCase(code.trim());
+        Optional<TechnicianReference> found = references.findByCodeIgnoreCase(code.trim().toUpperCase(Locale.ROOT));
         if (found.isEmpty()) return false;
         TechnicianReference ref = found.get();
         if (!normalized.equals(ref.getPhone())) return false;

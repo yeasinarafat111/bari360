@@ -11,18 +11,18 @@
         <span th:text="${error}">Error</span>
     </div>
 
-    <div class="b-card mb-4 b-stack" th:if="${application != null}">
+    <div class="b-card mb-4 b-stack" th:if="${techApp != null}">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
             <h2 class="m-0">Your application</h2>
-            <th:block th:replace="~{fragments/status :: verification(${application.verificationStatus})}"></th:block>
+            <th:block th:replace="~{fragments/status :: verification(${techApp.verificationStatus})}"></th:block>
         </div>
         <p class="text-muted m-0">
-            <strong th:text="${application.displayTrades()}">AC</strong> · <span th:text="${application.area}">Mirpur</span>
-            · NID ending <span th:text="${application.nidLast4}">1234</span>
+            <strong th:text="${techApp.displayTrades()}">AC</strong> · <span th:text="${techApp.area}">Mirpur</span>
+            · NID ending <span th:text="${techApp.nidLast4}">1234</span>
         </p>
-        <div class="b-notice b-notice--warn m-0" th:if="${application.rejectionReason != null}">
+        <div class="b-notice b-notice--warn m-0" th:if="${techApp.rejectionReason != null}">
             <i class="bi bi-x-circle"></i>
-            <span th:text="'Rejected: ' + ${application.rejectionReason}">Rejected</span>
+            <span th:text="'Rejected: ' + ${techApp.rejectionReason}">Rejected</span>
         </div>
         <div th:if="${references != null and !#lists.isEmpty(references)}">
             <h3>References</h3>
@@ -43,7 +43,7 @@
     </div>
 
     <form method="post" action="/technicians/apply" enctype="multipart/form-data" class="b-card b-stack"
-          th:if="${application == null or application.verificationStatus.name() == 'REJECTED'}">
+          th:if="${techApp == null or techApp.verificationStatus.name() == 'REJECTED'}">
         <div>
             <label class="form-label">Trades</label>
             <div class="b-checks">

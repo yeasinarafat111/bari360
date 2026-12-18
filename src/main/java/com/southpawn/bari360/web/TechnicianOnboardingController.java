@@ -26,7 +26,7 @@ public class TechnicianOnboardingController {
         if (u.isEmpty()) return "redirect:/login";
         model.addAttribute("trades", TechnicianViews.TRADES);
         onboarding.findByUserId(u.get().id()).ifPresent(tech -> {
-            model.addAttribute("application", tech);
+            model.addAttribute("techApp", tech);
             model.addAttribute("references", onboarding.referencesFor(tech.getId()));
         });
         return "technicians/apply";
@@ -66,7 +66,7 @@ public class TechnicianOnboardingController {
             model.addAttribute("ref2Name", ref2Name);
             model.addAttribute("ref2Phone", ref2Phone);
             onboarding.findByUserId(u.get().id()).ifPresent(tech -> {
-                model.addAttribute("application", tech);
+                model.addAttribute("techApp", tech);
                 model.addAttribute("references", onboarding.referencesFor(tech.getId()));
             });
             return "technicians/apply";
