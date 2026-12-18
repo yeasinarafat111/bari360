@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <body>
-<!--/* Badges (th:case wraps th:replace; never put both on one element). for tenancy and job statuses (enum values).
-   Use: ~{fragments/status :: tenancy(${row.status})}   ~{fragments/status :: job(${job.status})} */-->
+<!--/* Badges (th:case wraps th:replace; never put both on one element). for tenancy, job, verification and extra work statuses. */-->
 <th:block th:fragment="tenancy(status)" th:switch="${status.name()}">
     <th:block th:case="'REQUESTED'"><th:block th:replace="~{fragments/badge :: status('pending', 'Waiting for approval', 'hourglass-split')}"></th:block></th:block>
     <th:block th:case="'APPROVED'"><th:block th:replace="~{fragments/badge :: status('success', 'Approved', 'check-circle')}"></th:block></th:block>
@@ -11,9 +10,31 @@
 </th:block>
 <th:block th:fragment="job(status)" th:switch="${status.name()}">
     <th:block th:case="'REQUESTED'"><th:block th:replace="~{fragments/badge :: status('pending', 'Requested', 'hourglass-split')}"></th:block></th:block>
+    <th:block th:case="'QUOTED'"><th:block th:replace="~{fragments/badge :: status('info', 'Quoted', 'tag')}"></th:block></th:block>
     <th:block th:case="'ACCEPTED'"><th:block th:replace="~{fragments/badge :: status('info', 'Accepted', 'hand-thumbs-up')}"></th:block></th:block>
-    <th:block th:case="'DONE'"><th:block th:replace="~{fragments/badge :: status('success', 'Done', 'check-circle')}"></th:block></th:block>
+    <th:block th:case="'STARTED'"><th:block th:replace="~{fragments/badge :: status('info', 'Started', 'wrench-adjustable')}"></th:block></th:block>
+    <th:block th:case="'COMPLETED'"><th:block th:replace="~{fragments/badge :: status('success', 'Completed', 'check2-circle')}"></th:block></th:block>
+    <th:block th:case="'CLOSED'"><th:block th:replace="~{fragments/badge :: status('success', 'Closed', 'patch-check')}"></th:block></th:block>
     <th:block th:case="*"><th:block th:replace="~{fragments/badge :: status('danger', 'Cancelled', 'x-circle')}"></th:block></th:block>
+</th:block>
+<th:block th:fragment="verification(status)" th:switch="${status.name()}">
+    <th:block th:case="'APPLIED'"><th:block th:replace="~{fragments/badge :: status('pending', 'Applied', 'hourglass-split')}"></th:block></th:block>
+    <th:block th:case="'DOCS_CHECKED'"><th:block th:replace="~{fragments/badge :: status('info', 'Docs checked', 'file-earmark-check')}"></th:block></th:block>
+    <th:block th:case="'SKILL_TEST_PASSED'"><th:block th:replace="~{fragments/badge :: status('info', 'Skill test passed', 'award')}"></th:block></th:block>
+    <th:block th:case="'VERIFIED'"><th:block th:replace="~{fragments/badge :: status('success', 'Verified', 'patch-check')}"></th:block></th:block>
+    <th:block th:case="*"><th:block th:replace="~{fragments/badge :: status('danger', 'Rejected', 'x-circle')}"></th:block></th:block>
+</th:block>
+<th:block th:fragment="extraWork(status)" th:switch="${status.name()}">
+    <th:block th:case="'PENDING'"><th:block th:replace="~{fragments/badge :: status('pending', 'Pending approval', 'hourglass-split')}"></th:block></th:block>
+    <th:block th:case="'APPROVED'"><th:block th:replace="~{fragments/badge :: status('success', 'Approved', 'check-circle')}"></th:block></th:block>
+    <th:block th:case="*"><th:block th:replace="~{fragments/badge :: status('danger', 'Rejected', 'x-circle')}"></th:block></th:block>
+</th:block>
+<th:block th:fragment="landlordApproval(status)" th:switch="${status.name()}">
+    <th:block th:case="'PENDING'"><th:block th:replace="~{fragments/badge :: status('pending', 'Awaiting landlord', 'building-exclamation')}"></th:block></th:block>
+    <th:block th:case="'LANDLORD_PAYS'"><th:block th:replace="~{fragments/badge :: status('info', 'Landlord pays', 'building-check')}"></th:block></th:block>
+    <th:block th:case="'TENANT_PAYS'"><th:block th:replace="~{fragments/badge :: status('info', 'Tenant pays', 'person-check')}"></th:block></th:block>
+    <th:block th:case="'REJECTED'"><th:block th:replace="~{fragments/badge :: status('danger', 'Landlord rejected', 'x-circle')}"></th:block></th:block>
+    <th:block th:case="*"></th:block>
 </th:block>
 </body>
 </html>

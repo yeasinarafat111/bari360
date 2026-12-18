@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Review technician')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: adminNavbar('technicians')}"></th:block>
+<main class="b-page b-stack">
+    <th:block th:replace="~{fragments/page-header :: header(${applicant != null and applicant.name != null} ? ${applicant.name} : 'Technician #' + ${tech.id}, ${tech.displayTrades()} + ' · ' + ${tech.area}, ~{::backAction})}">
+        <a th:fragment="backAction" class="btn btn-outline-primary btn-sm" href="/admin/technicians"><i class="bi bi-arrow-left"></i>All technicians</a>
+    </th:block>
+
+    <div class="b-card b-stack">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <th:block th:replace="~{fragments/status :: verification(${tech.verificationStatus})}"></th:block>
+            <th:block th:if="${underReview}"><th:block th:replace="~{fragments/badge :: status('danger', 'Under review', 'exclamation-triangle')}"></th:block></th:block>
+            <th:block th:if="${isNew}"><th:block th:replace="~{fragments/badge :: status('info', 'New', 'stars')}"></th:block></th:block>
+        </div>
+        <p class="text-muted m-0">
+            Phone: <strong th:text="${applicant != null} ? ${applicant.phone} : 'Unknown'">8801...</strong>
+            · NID: <strong th:text="${tech.nidNumber != null} ? ${tech.nidNumber} : ('ending ' + ${tech.nidLast4})">1234</strong>
+            · Trust score: <strong th:text="${#numbers.formatDecimal(tech.trustScore, 1, 2)}">5.00</strong>
+            · Completed jobs: <strong th:text="${tech.completedJobs}">0</strong>
+        </p>
+        <div class="b-notice b-notice--warn m-0" th:if="${tech.rejectionReason != null}">
+            <i class="bi bi-x-circle"></i>
+            <span th:text="'Rejection reason: ' + ${tech.rejectionReason}">Reason</span>
+        </div>
+    </div>
+
+    <!-- Uploaded documents -->
+    <div class="b-card b-stack">
+        <h2>Documents</h2>
+        <div class="b-photo-grid" th:if="${tech.nidPhotoId != null or tech.selfiePhotoId != null or tech.certificatePhotoId != null}">
+            <a class="b-photo" th:if="${tech.nidPhotoId != null}" th:href="@{/evidence/{id}(id=${tech.nidPhotoId})}" target="_blank">
+                <img th:src="@{/evidence/{id}(id=${tech.nidPhotoId})}" alt="NID photo">
+                <span>NID photo</span>
+            </a>
+            <a class="b-photo" th:if="${tech.selfiePhotoId != null}" th:href="@{/evidence/{id}(id=${tech.selfiePhotoId})}" target="_blank">
+                <img th:src="@{/evidence/{id}(id=${tech.selfiePhotoId})}" alt="Selfie photo">
+                <span>Selfie</span>
+            </a>
+            <a class="b-photo" th:if="${tech.certificatePhotoId != null}" th:href="@{/evidence/{id}(id=${tech.certificatePhotoId})}" target="_blank">
+                <img th:src="@{/evidence/{id}(id=${tech.certificatePhotoId})}" alt="NSDA/BTEB certificate">
+                <span>NSDA / BTEB certificate</span>
+            </a>
+        </div>
+        <p class="text-muted m-0" th:if="${tech.nidPhotoId == null and tech.selfiePhotoId == null and tech.certificatePhotoId == null}">
+            No uploaded documents on file.
+        </p>
+
+        <form method="post" th:action="@{/admin/technicians/{id}/docs-checked(id=${tech.id})}"
+              th:if="${tech.verificationStatus.name() == 'APPLIED'}">
+            <button class="btn btn-primary"><i class="bi bi-file-earmark-check"></i>Mark documents checked</button>
+        </form>
+    </div>
+
+    <!-- References -->
+    <div class="b-card b-card--flush">
+        <div class="b-card-head"><h2 class="m-0">References</h2></div>
+        <th:block th:if="${#lists.isEmpty(references)}">
+            <th:block th:replace="~{fragments/empty-state :: empty('people', 'No references', 'References submitted during onboarding appear here.', null, null)}"></th:block>
+        </th:block>
+        <table class="b-table b-table--stack" th:unless="${#lists.isEmpty(references)}">
+            <thead><tr><th scope="col">Name</th><th scope="col">Phone</th><th scope="col">Code</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${references}">
+                <td data-label="Name" th:text="${r.name}">Ref</td>
+                <td data-label="Phone" th:text="${r.phone}">8801...</td>
+                <td data-label="Code" th:text="${r.code}">ABC123</td>
+                <td data-label="Status">
+                    <th:block th:if="${r.confirmed}"><th:block th:replace="~{fragments/badge :: status('success', 'Confirmed', 'check-circle')}"></th:block></th:block>
+                    <th:block th:unless="${r.confirmed}"><th:block th:replace="~{fragments/badge :: status('pending', 'Waiting for SMS', 'hourglass-split')}"></th:block></th:block>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Skill test -->
+    <div class="b-card b-stack">
+        <h2>Skill test</h2>
+        <table class="b-table b-table--stack" th:unless="${#lists.isEmpty(skillTests)}">
+            <thead><tr><th scope="col">Date</th><th scope="col">Inspector</th><th scope="col">Trade</th><th scope="col">Score</th><th scope="col">Notes</th></tr></thead>
+            <tbody>
+            <tr th:each="st : ${skillTests}">
+                <td data-label="Date" th:text="${st.testDate}">2026-01-01</td>
+                <td data-label="Inspector" th:text="${st.inspectorName}">Inspector</td>
+                <td data-label="Trade" th:text="${st.trade}">AC</td>
+                <td data-label="Score">
+                    <span th:text="${st.score} + '/100'">85/100</span>
+                    <th:block th:if="${st.passed}"><th:block th:replace="~{fragments/badge :: status('success', 'Passed', 'check-circle')}"></th:block></th:block>
+                    <th:block th:unless="${st.passed}"><th:block th:replace="~{fragments/badge :: status('danger', 'Failed', 'x-circle')}"></th:block></th:block>
+                </td>
+                <td data-label="Notes" th:text="${st.notes}">Notes</td>
+            </tr>
+            </tbody>
+        </table>
+
+        <form method="post" th:action="@{/admin/technicians/{id}/skill-test(id=${tech.id})}" class="b-stack"
+              th:if="${tech.verificationStatus.name() == 'DOCS_CHECKED' or tech.verificationStatus.name() == 'SKILL_TEST_PASSED'}">
+            <h3>Record skill test</h3>
+            <div class="row g-3">
+                <div class="col-12 col-sm-6">
+                    <th:block th:replace="~{fragments/form-field :: field('testDate', 'Date', ~{::tdInput}, null, null)}">
+                        <input th:fragment="tdInput" class="form-control" id="testDate" name="testDate" type="date" required th:value="${today}">
+                    </th:block>
+                </div>
+                <div class="col-12 col-sm-6">
+                    <th:block th:replace="~{fragments/form-field :: field('inspectorName', 'Inspector', ~{::inInput}, null, null)}">
+                        <input th:fragment="inInput" class="form-control" id="inspectorName" name="inspectorName" type="text" required th:value="${defaultInspector}">
+                    </th:block>
+                </div>
+                <div class="col-12 col-sm-6">
+                    <th:block th:replace="~{fragments/form-field :: field('stTrade', 'Trade', ~{::sttInput}, null, null)}">
+                        <select th:fragment="sttInput" class="form-select" id="stTrade" name="trade">
+                            <option th:each="tr : ${trades}" th:value="${tr}" th:text="${tr}" th:selected="${tr == tech.trade}"></option>
+                        </select>
+                    </th:block>
+                </div>
+                <div class="col-12 col-sm-6">
+                    <th:block th:replace="~{fragments/form-field :: field('score', 'Score (0-100)', ~{::scInput}, null, null)}">
+                        <input th:fragment="scInput" class="form-control" id="score" name="score" type="number" min="0" max="100" required value="85">
+                    </th:block>
+                </div>
+            </div>
+            <th:block th:replace="~{fragments/form-field :: field('stNotes', 'Notes', ~{::stnInput}, null, null)}">
+                <textarea th:fragment="stnInput" class="form-control" id="stNotes" name="notes" rows="2" placeholder="Hands-on assessment notes"></textarea>
+            </th:block>
+            <label class="b-check">
+                <input type="checkbox" name="passed" value="true" checked>
+                <span>Skill test passed</span>
+            </label>
+            <button class="btn btn-primary"><i class="bi bi-award"></i>Save skill test</button>
+        </form>
+    </div>
+
+    <!-- Verify / Reject -->
+    <div class="b-card b-stack" th:if="${tech.verificationStatus.name() != 'VERIFIED'}">
+        <h2>Decision</h2>
+        <form method="post" th:action="@{/admin/technicians/{id}/verify(id=${tech.id})}"
+              th:if="${tech.verificationStatus.name() == 'SKILL_TEST_PASSED'}">
+            <button class="btn btn-primary"><i class="bi bi-patch-check"></i>Verify technician</button>
+        </form>
+        <form method="post" th:action="@{/admin/technicians/{id}/reject(id=${tech.id})}" class="b-stack">
+            <th:block th:replace="~{fragments/form-field :: field('reason', 'Reject with reason', ~{::rejInput}, null, null)}">
+                <input th:fragment="rejInput" class="form-control" id="reason" name="reason" type="text" required placeholder="e.g. Blurry NID photo">
+            </th:block>
+            <button class="btn btn-outline-primary"><i class="bi bi-x-circle"></i>Reject application</button>
+        </form>
+    </div>
+
+    <!-- Training records -->
+    <div class="b-card b-stack">
+        <h2>Training records</h2>
+        <table class="b-table b-table--stack" th:unless="${#lists.isEmpty(trainings)}">
+            <thead><tr><th scope="col">Date</th><th scope="col">Topic</th><th scope="col">Inspector</th><th scope="col">Notes</th></tr></thead>
+            <tbody>
+            <tr th:each="tr : ${trainings}">
+                <td data-label="Date" th:text="${tr.trainingDate}">2026-01-01</td>
+                <td data-label="Topic" th:text="${tr.topic}">AC safety</td>
+                <td data-label="Inspector" th:text="${tr.inspectorName}">Inspector</td>
+                <td data-label="Notes" th:text="${tr.notes}">Completed</td>
+            </tr>
+            </tbody>
+        </table>
+        <p class="text-muted m-0" th:if="${#lists.isEmpty(trainings)}">No training records yet.</p>
+
+        <form method="post" th:action="@{/admin/technicians/{id}/training(id=${tech.id})}" class="b-stack">
+            <h3>Add training record</h3>
+            <div class="row g-3">
+                <div class="col-12 col-sm-4">
+                    <th:block th:replace="~{fragments/form-field :: field('trainingDate', 'Date', ~{::trdInput}, null, null)}">
+                        <input th:fragment="trdInput" class="form-control" id="trainingDate" name="trainingDate" type="date" required th:value="${today}">
+                    </th:block>
+                </div>
+                <div class="col-12 col-sm-4">
+                    <th:block th:replace="~{fragments/form-field :: field('topic', 'Topic', ~{::topInput}, null, null)}">
+                        <input th:fragment="topInput" class="form-control" id="topic" name="topic" type="text" required placeholder="AC gauge &amp; safety">
+                    </th:block>
+                </div>
+                <div class="col-12 col-sm-4">
+                    <th:block th:replace="~{fragments/form-field :: field('trInspector', 'Inspector', ~{::triInput}, null, null)}">
+                        <input th:fragment="triInput" class="form-control" id="trInspector" name="inspectorName" type="text" required th:value="${defaultInspector}">
+                    </th:block>
+                </div>
+            </div>
+            <th:block th:replace="~{fragments/form-field :: field('trNotes', 'Notes', ~{::trnInput}, null, null)}">
+                <textarea th:fragment="trnInput" class="form-control" id="trNotes" name="notes" rows="2" placeholder="Session notes"></textarea>
+            </th:block>
+            <button class="btn btn-outline-primary"><i class="bi bi-journal-plus"></i>Add training record</button>
+        </form>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>

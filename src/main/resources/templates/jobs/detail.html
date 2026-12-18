@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Job #' + ${job.id})}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: navbar('jobs')}"></th:block>
+<main class="b-page b-stack">
+    <th:block th:replace="~{fragments/page-header :: header('Job #' + ${job.id}, ${techName} + ' · ' + (${technician != null} ? ${technician.displayTrades()} : ''), ~{::backAction})}">
+        <a th:fragment="backAction" class="btn btn-outline-primary btn-sm" href="/jobs"><i class="bi bi-arrow-left"></i>All jobs</a>
+    </th:block>
+
+    <div class="b-card b-stack">
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+            <span class="d-flex flex-wrap gap-2">
+                <th:block th:replace="~{fragments/status :: job(${job.status})}"></th:block>
+                <th:block th:replace="~{fragments/status :: landlordApproval(${job.landlordApproval})}"></th:block>
+            </span>
+            <strong th:if="${job.price != null}" th:text="'BDT ' + ${#numbers.formatDecimal(job.price, 1, 0)}">BDT 800</strong>
+        </div>
+        <p class="m-0" th:text="${job.description}">Description</p>
+        <p class="text-muted m-0" th:if="${job.rateCardItem != null}" th:text="'Rate card: ' + ${job.rateCardItem}">Rate card</p>
+        <p class="text-muted m-0">
+            Requester: <strong th:text="${requesterName}">Customer</strong>
+            <span th:if="${landlordName != null}"> · Landlord: <strong th:text="${landlordName}">Landlord</strong></span>
+        </p>
+    </div>
+
+    <!-- Landlord-first approval for rental repairs -->
+    <div class="b-card b-stack" th:if="${job.awaitingLandlord and isLandlord}">
+        <h2>Landlord approval needed</h2>
+        <p class="text-muted m-0">Your tenant requested this repair. Choose who pays to send it to the technician, or reject it.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <form method="post" th:action="@{/jobs/{id}/landlord-decision(id=${job.id})}">
+                <input type="hidden" name="decision" value="LANDLORD_PAYS">
+                <button class="btn btn-primary"><i class="bi bi-building-check"></i>Approve (Landlord pays)</button>
+            </form>
+            <form method="post" th:action="@{/jobs/{id}/landlord-decision(id=${job.id})}">
+                <input type="hidden" name="decision" value="TENANT_PAYS">
+                <button class="btn btn-outline-primary"><i class="bi bi-person-check"></i>Approve (Tenant pays)</button>
+            </form>
+            <form method="post" th:action="@{/jobs/{id}/landlord-decision(id=${job.id})}">
+                <input type="hidden" name="decision" value="REJECTED">
+                <button class="btn btn-outline-primary"><i class="bi bi-x-circle"></i>Reject</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="b-notice b-notice--info" th:if="${job.awaitingLandlord and !isLandlord}">
+        <i class="bi bi-hourglass-split"></i>
+        <span>Waiting for the landlord to approve this rental repair request before the technician can quote.</span>
+    </div>
+
+    <!-- Technician sends quote from rate card -->
+    <form method="post" th:action="@{/jobs/{id}/quote(id=${job.id})}" class="b-card b-stack"
+          th:if="${isTech and job.status.name() == 'REQUESTED' and !job.awaitingLandlord}">
+        <h2>Send a quote from the rate card</h2>
+        <th:block th:replace="~{fragments/form-field :: field('rateCardCode', 'Rate card item', ~{::rcInput}, 'Standard BDT rate for this trade.', null)}">
+            <select th:fragment="rcInput" class="form-select" id="rateCardCode" name="rateCardCode">
+                <option th:each="r : ${rateCard}" th:value="${r.code}"
+                        th:text="${r.label} + ' — BDT ' + ${#numbers.formatDecimal(r.standardPrice, 1, 0)} + ' (' + ${#numbers.formatDecimal(r.minPrice, 1, 0)} + '–' + ${#numbers.formatDecimal(r.maxPrice, 1, 0)} + ')'">Item</option>
+            </select>
+        </th:block>
+        <th:block th:replace="~{fragments/form-field :: field('price', 'Quoted price (BDT, optional override)', ~{::priceInput}, 'Leave blank to use the standard rate above.', null)}">
+            <input th:fragment="priceInput" class="form-control" id="price" name="price" type="number" min="1" step="1" placeholder="e.g. 800">
+        </th:block>
+        <button class="btn btn-primary"><i class="bi bi-tag"></i>Send quote</button>
+    </form>
+
+    <!-- Customer accepts quote -->
+    <form method="post" th:action="@{/jobs/{id}/accept(id=${job.id})}" class="b-card b-stack"
+          th:if="${isCustomerActor and job.status.name() == 'QUOTED'}">
+        <h2>Accept quote</h2>
+        <p class="text-muted m-0">Once accepted, we will text you a 4-digit start code to share with the technician when they arrive.</p>
+        <button class="btn btn-primary"><i class="bi bi-hand-thumbs-up"></i>Accept quote</button>
+    </form>
+
+    <!-- Customer sees start/finish code reminder -->
+    <div class="b-notice b-notice--info" th:if="${isCustomerActor and job.status.name() == 'ACCEPTED'}">
+        <i class="bi bi-key"></i>
+        <span>Check your SMS for the 4-digit start code. Share it with the technician only when they arrive.</span>
+    </div>
+    <div class="b-notice b-notice--info" th:if="${isCustomerActor and job.status.name() == 'STARTED'}">
+        <i class="bi bi-key"></i>
+        <span>Check your SMS for the 4-digit finish code. Share it only after inspecting the completed work.</span>
+    </div>
+
+    <!-- Technician enters start code + optional before photos -->
+    <form method="post" th:action="@{/jobs/{id}/start(id=${job.id})}" enctype="multipart/form-data" class="b-card b-stack"
+          th:if="${isTech and job.status.name() == 'ACCEPTED'}">
+        <h2>Start work</h2>
+        <th:block th:replace="~{fragments/form-field :: field('startCode', '4-digit start code from customer', ~{::scInput}, null, null)}">
+            <input th:fragment="scInput" class="form-control b-code-input" id="startCode" name="startCode" type="text" maxlength="4" required placeholder="1234">
+        </th:block>
+        <th:block th:replace="~{fragments/form-field :: field('beforePhotos', 'Before photos', ~{::bpInput}, 'JPEG, PNG, or WebP, max 5 MB each.', null)}">
+            <input th:fragment="bpInput" class="form-control" id="beforePhotos" name="beforePhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        </th:block>
+        <button class="btn btn-primary"><i class="bi bi-play-circle"></i>Start job</button>
+    </form>
+
+    <!-- Technician enters finish code + before/after photos -->
+    <form method="post" th:action="@{/jobs/{id}/complete(id=${job.id})}" enctype="multipart/form-data" class="b-card b-stack"
+          th:if="${isTech and job.status.name() == 'STARTED'}">
+        <h2>Complete work</h2>
+        <p class="text-muted m-0">Both before and after photos are required to complete this job.</p>
+        <th:block th:replace="~{fragments/form-field :: field('finishCode', '4-digit finish code from customer', ~{::fcInput}, null, null)}">
+            <input th:fragment="fcInput" class="form-control b-code-input" id="finishCode" name="finishCode" type="text" maxlength="4" required placeholder="5678">
+        </th:block>
+        <div th:if="${#lists.isEmpty(beforePhotos)}">
+            <th:block th:replace="~{fragments/form-field :: field('beforePhotos2', 'Before photos (required)', ~{::bp2Input}, 'JPEG, PNG, or WebP, max 5 MB.', null)}">
+                <input th:fragment="bp2Input" class="form-control" id="beforePhotos2" name="beforePhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple required>
+            </th:block>
+        </div>
+        <th:block th:replace="~{fragments/form-field :: field('afterPhotos', 'After photos (required)', ~{::apInput}, 'JPEG, PNG, or WebP, max 5 MB.', null)}">
+            <input th:fragment="apInput" class="form-control" id="afterPhotos" name="afterPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple required>
+        </th:block>
+        <button class="btn btn-primary"><i class="bi bi-check2-circle"></i>Complete job</button>
+    </form>
+
+    <!-- Customer closes completed job -->
+    <form method="post" th:action="@{/jobs/{id}/close(id=${job.id})}" class="b-card b-stack"
+          th:if="${isCustomerActor and job.status.name() == 'COMPLETED'}">
+        <h2>Confirm &amp; close job</h2>
+        <p class="text-muted m-0">Review the before/after photos below and close the job once you are satisfied.</p>
+        <button class="btn btn-primary"><i class="bi bi-patch-check"></i>Close job</button>
+    </form>
+
+    <!-- Rating after CLOSED -->
+    <form method="post" th:action="@{/jobs/{id}/rate(id=${job.id})}" class="b-card b-stack"
+          th:if="${isCustomerActor and job.status.name() == 'CLOSED' and job.rating == null}">
+        <h2>Rate this job</h2>
+        <p class="text-muted m-0">Rate in the app below, or reply by SMS: <strong th:text="'bari360 rate ' + ${job.id} + ' 5'">bari360 rate 1 5</strong></p>
+        <th:block th:replace="~{fragments/form-field :: field('stars', 'Rating (1 to 5)', ~{::starsInput}, null, null)}">
+            <select th:fragment="starsInput" class="form-select" id="stars" name="stars" required>
+                <option value="5">5 — Excellent</option>
+                <option value="4">4 — Good</option>
+                <option value="3">3 — Okay</option>
+                <option value="2">2 — Poor</option>
+                <option value="1">1 — Very poor</option>
+            </select>
+        </th:block>
+        <th:block th:replace="~{fragments/form-field :: field('comment', 'Short note (optional)', ~{::commentInput}, null, null)}">
+            <input th:fragment="commentInput" class="form-control" id="comment" name="comment" type="text" placeholder="On time and neat work">
+        </th:block>
+        <button class="btn btn-primary"><i class="bi bi-star"></i>Save rating</button>
+    </form>
+
+    <div class="b-card" th:if="${job.rating != null}">
+        <h2>Customer rating</h2>
+        <p class="m-0">
+            <i class="bi bi-star-fill"></i> <strong th:text="${job.rating} + ' / 5'">5 / 5</strong>
+            <span class="text-muted" th:if="${job.ratingComment != null}" th:text="' — ' + ${job.ratingComment}"></span>
+        </p>
+    </div>
+
+    <!-- Extra work section -->
+    <div class="b-card b-stack" th:if="${!#lists.isEmpty(extraWorks) or (isTech and (job.status.name() == 'ACCEPTED' or job.status.name() == 'STARTED')) or isAcJob}">
+        <h2>Extra work</h2>
+        <div class="b-notice b-notice--info m-0" th:if="${isAcJob}">
+            <i class="bi bi-info-circle"></i>
+            <span>Ask to see the gauge reading before agreeing to a refill.</span>
+        </div>
+
+        <div class="b-stack" th:unless="${#lists.isEmpty(extraWorks)}">
+            <div class="b-card b-stack" th:each="ew : ${extraWorks}">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <strong th:text="${ew.reason}">Extra work</strong>
+                    <span class="d-flex flex-wrap gap-2 align-items-center">
+                        <strong th:text="'BDT ' + ${#numbers.formatDecimal(ew.price, 1, 0)}">BDT 2500</strong>
+                        <th:block th:replace="~{fragments/status :: extraWork(${ew.status})}"></th:block>
+                    </span>
+                </div>
+                <p class="text-muted m-0" th:if="${ew.acGasRefill}">
+                    AC gas refill · Room temperature: <strong th:text="${ew.roomTemperature} + ' °C'">28 °C</strong>
+                </p>
+                <div class="b-photo-grid" th:if="${ew.gaugePhotoId != null}">
+                    <a class="b-photo" th:href="@{/evidence/{id}(id=${ew.gaugePhotoId})}" target="_blank">
+                        <img th:src="@{/evidence/{id}(id=${ew.gaugePhotoId})}" alt="AC gauge reading">
+                        <span>AC gauge reading</span>
+                    </a>
+                </div>
+                <div class="d-flex flex-wrap gap-2" th:if="${ew.status.name() == 'PENDING' and isExtraWorkApprover}">
+                    <form method="post" th:action="@{/jobs/{id}/extra-work/{eid}/decide(id=${job.id},eid=${ew.id})}">
+                        <input type="hidden" name="approve" value="true">
+                        <button class="btn btn-outline-primary btn-sm"><i class="bi bi-check-circle"></i>Approve extra work</button>
+                    </form>
+                    <form method="post" th:action="@{/jobs/{id}/extra-work/{eid}/decide(id=${job.id},eid=${ew.id})}">
+                        <input type="hidden" name="approve" value="false">
+                        <button class="btn btn-outline-primary btn-sm"><i class="bi bi-x-circle"></i>Reject</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <form method="post" th:action="@{/jobs/{id}/extra-work(id=${job.id})}" enctype="multipart/form-data" class="b-stack"
+              th:if="${isTech and (job.status.name() == 'ACCEPTED' or job.status.name() == 'STARTED')}">
+            <h3>Raise extra work request</h3>
+            <th:block th:replace="~{fragments/form-field :: field('ewReason', 'Reason', ~{::ewrInput}, null, null)}">
+                <input th:fragment="ewrInput" class="form-control" id="ewReason" name="reason" type="text" required placeholder="e.g. R410A gas refill needed">
+            </th:block>
+            <th:block th:replace="~{fragments/form-field :: field('ewPrice', 'Extra price (BDT)', ~{::ewpInput}, null, null)}">
+                <input th:fragment="ewpInput" class="form-control" id="ewPrice" name="price" type="number" min="1" step="1" required placeholder="2500">
+            </th:block>
+            <label class="b-check">
+                <input type="checkbox" name="acGasRefill" value="true">
+                <span>This is an AC gas refill (requires gauge photo with AC running + room temperature)</span>
+            </label>
+            <th:block th:replace="~{fragments/form-field :: field('roomTemperature', 'Room temperature (°C, required for AC gas refill)', ~{::rtInput}, null, null)}">
+                <input th:fragment="rtInput" class="form-control" id="roomTemperature" name="roomTemperature" type="number" step="0.5" placeholder="29.5">
+            </th:block>
+            <th:block th:replace="~{fragments/form-field :: field('gaugePhoto', 'Gauge-reading photo with AC running (required for AC gas refill)', ~{::gpInput}, 'JPEG, PNG, or WebP, max 5 MB.', null)}">
+                <input th:fragment="gpInput" class="form-control" id="gaugePhoto" name="gaugePhoto" type="file" accept="image/jpeg,image/png,image/webp">
+            </th:block>
+            <th:block th:replace="~{fragments/form-field :: field('ewPhotos', 'Evidence photos', ~{::ewphInput}, 'JPEG, PNG, or WebP, max 5 MB.', null)}">
+                <input th:fragment="ewphInput" class="form-control" id="ewPhotos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+            </th:block>
+            <button class="btn btn-outline-primary"><i class="bi bi-plus-circle"></i>Send extra work request</button>
+        </form>
+    </div>
+
+    <!-- Evidence photos -->
+    <div class="b-card b-stack" th:if="${!#lists.isEmpty(beforePhotos) or !#lists.isEmpty(afterPhotos) or !#lists.isEmpty(extraPhotos)}">
+        <h2>Job evidence</h2>
+        <div th:unless="${#lists.isEmpty(beforePhotos)}">
+            <h3>Before photos</h3>
+            <div class="b-photo-grid">
+                <a class="b-photo" th:each="p : ${beforePhotos}" th:href="@{/evidence/{id}(id=${p.id})}" target="_blank">
+                    <img th:src="@{/evidence/{id}(id=${p.id})}" alt="Before photo">
+                    <span>Before</span>
+                </a>
+            </div>
+        </div>
+        <div th:unless="${#lists.isEmpty(afterPhotos)}">
+            <h3>After photos</h3>
+            <div class="b-photo-grid">
+                <a class="b-photo" th:each="p : ${afterPhotos}" th:href="@{/evidence/{id}(id=${p.id})}" target="_blank">
+                    <img th:src="@{/evidence/{id}(id=${p.id})}" alt="After photo">
+                    <span>After</span>
+                </a>
+            </div>
+        </div>
+        <div th:unless="${#lists.isEmpty(extraPhotos)}">
+            <h3>Extra work photos</h3>
+            <div class="b-photo-grid">
+                <a class="b-photo" th:each="p : ${extraPhotos}" th:href="@{/evidence/{id}(id=${p.id})}" target="_blank">
+                    <img th:src="@{/evidence/{id}(id=${p.id})}" alt="Extra work photo">
+                    <span th:text="${p.kind.name() == 'AC_GAUGE'} ? 'AC gauge reading' : 'Extra work'">Photo</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cancel job -->
+    <form method="post" th:action="@{/jobs/{id}/cancel(id=${job.id})}" th:if="${canCancel}">
+        <button class="btn btn-outline-primary btn-sm"><i class="bi bi-x-circle"></i>Cancel job</button>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>

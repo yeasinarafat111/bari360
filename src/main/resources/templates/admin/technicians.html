@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Admin technicians')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: adminNavbar('technicians')}"></th:block>
+<main class="b-page b-stack">
+    <th:block th:replace="~{fragments/page-header :: header('Technicians', 'Filter by onboarding status and inspect trust scores.', null)}"></th:block>
+
+    <form method="get" action="/admin/technicians" class="b-card">
+        <div class="row g-3">
+            <div class="col-12 col-sm-9">
+                <th:block th:replace="~{fragments/form-field :: field('status', 'Status', ~{::stInput}, null, null)}">
+                    <select th:fragment="stInput" class="form-select" id="status" name="status">
+                        <option value="">All statuses</option>
+                        <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${s == selectedStatus}"></option>
+                    </select>
+                </th:block>
+            </div>
+            <div class="col-12 col-sm-3 d-flex align-items-end">
+                <button class="btn btn-primary w-100"><i class="bi bi-funnel"></i>Filter</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="b-card b-card--flush">
+        <th:block th:if="${#lists.isEmpty(technicians)}">
+            <th:block th:replace="~{fragments/empty-state :: empty('person-badge', 'No technicians match', 'Try another status filter.', 'Show all', '/admin/technicians')}"></th:block>
+        </th:block>
+        <table class="b-table b-table--stack" th:unless="${#lists.isEmpty(technicians)}">
+            <thead>
+            <tr>
+                <th scope="col">Technician</th>
+                <th scope="col">Trust &amp; jobs</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="num">Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="t : ${technicians}">
+                <td><strong th:text="${t.name}">Name</strong><br><small th:text="${t.trade} + ' · ' + ${t.area}">AC · Uttara</small></td>
+                <td data-label="Trust &amp; jobs">
+                    <span th:text="${#numbers.formatDecimal(t.trustScore, 1, 2)}">4.80</span>
+                    · <span th:text="${t.completedJobs} + ' jobs'">0 jobs</span>
+                </td>
+                <td data-label="Status">
+                    <span class="d-flex flex-wrap gap-1">
+                        <th:block th:replace="~{fragments/status :: verification(${t.status})}"></th:block>
+                        <th:block th:if="${t.underReview}"><th:block th:replace="~{fragments/badge :: status('danger', 'Under review', 'exclamation-triangle')}"></th:block></th:block>
+                        <th:block th:if="${t.isNew}"><th:block th:replace="~{fragments/badge :: status('info', 'New', 'stars')}"></th:block></th:block>
+                    </span>
+                </td>
+                <td data-label="Action" class="num">
+                    <a class="btn btn-outline-primary btn-sm" th:href="@{/admin/technicians/{id}(id=${t.id})}"><i class="bi bi-eye"></i>Review</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>
