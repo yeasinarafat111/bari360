@@ -40,10 +40,10 @@ class SmsReceiveControllerTest {
     }
 
     @Test
-    void aWrongApplicationIdIsRejectedAndNothingRuns() throws Exception {
+    void aWrongApplicationIdIsAcknowledgedButNothingRuns() throws Exception {
         mvc.perform(post("/sms/receive").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"applicationId\":\"APP_OTHER\",\"sourceAddress\":\"tel:8801712345678\",\"message\":\"bari360 code\"}"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.statusCode").value("S1000"));
         verify(commands, never()).handle(any());
     }
 
