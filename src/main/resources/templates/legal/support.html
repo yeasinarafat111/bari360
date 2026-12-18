@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Support')}"></head>
+<body class="b-body">
+<th:block th:replace="~{fragments/layout :: navbar('')}"></th:block>
+<main class="b-page b-page--mid">
+    <th:block th:replace="~{fragments/page-header :: header('Support', 'We are happy to help.', null)}"></th:block>
+
+    <div class="b-card b-stack b-legal">
+        <section th:if="${supportPhone != null or supportEmail != null}">
+            <h2>Contact us</h2>
+            <ul>
+                <li th:if="${supportPhone != null}"><i class="bi bi-telephone"></i> <a th:href="'tel:' + ${supportPhone}" th:text="${supportPhone}">phone</a></li>
+                <li th:if="${supportEmail != null}"><i class="bi bi-envelope"></i> <a th:href="'mailto:' + ${supportEmail}" th:text="${supportEmail}">email</a></li>
+            </ul>
+        </section>
+        <section th:unless="${supportPhone != null or supportEmail != null}">
+            <th:block th:replace="~{fragments/empty-state :: empty('life-preserver', 'Support details coming soon', 'Text bari360 help to 21213 for the list of commands.', null, null)}"></th:block>
+        </section>
+        <section>
+            <h2>Quick answers</h2>
+            <ul>
+                <li><strong>Stop the plan charge:</strong> <em>Stop plan</em> on the <a href="/plan">Plan page</a>, or text <strong>bari360 unsub</strong> to 21213.</li>
+                <li><strong>Stop texts:</strong> text <strong>bari360 stop</strong> to 21213. Text <strong>bari360 start</strong> to turn them back on.</li>
+                <li><strong>My Bari Code:</strong> text <strong>bari360 code</strong> to 21213.</li>
+                <li><strong>Delete my data:</strong> contact us from the number you signed in with. See <a href="/privacy">Privacy</a>.</li>
+            </ul>
+        </section>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
