@@ -14,6 +14,15 @@ Open http://localhost:8080 . H2 console: http://localhost:8080/h2-console (JDBC 
 
 Production uses the committed `application-prod.yml` (no secrets, everything from environment variables). See "Deploy to Azure" below.
 
+## Credentials: dev and prod are separate
+| | Dev (your laptop) | Prod (the Azure VM) |
+|---|---|---|
+| Applink | the local mock (`APPLINK_BASE_URL=http://127.0.0.1:8089`, password `mock-password`); no real key ever touches a laptop | the live API `https://api.applink.com.bd` and the live password from Applink |
+| Where the values live | `.env` (git-ignored; copy from `.env.example`) | `/etc/bari360/bari360.env` on the server only (`chmod 600`, owner root; template: `deploy/bari360.env.example`) |
+| Database | in-memory H2 | PostgreSQL |
+
+Rules: the live Applink password is never committed, never in `.env.example`, never in chat or CI, and never on a laptop. Applink only accepts calls from the allow-listed server IP, so a laptop could not use it anyway (E1303). To rotate the password, get the new one from Applink, edit `/etc/bari360/bari360.env`, then `sudo systemctl restart bari360`. In prod the app refuses to start and names every missing setting (`APPLINK_APP_ID`, `APPLINK_PASSWORD`, `APPLINK_BASE_URL`, `DB_URL`, `DB_USER`, `DB_PASSWORD`, `APP_BASE_URL`); `APP_BASE_URL` must be the public `https://` address with no trailing slash, and it is the address used in SMS texts.
+
 ## SMS keyword (short code 21213, keyword `bari360`)
 Send these to 21213 from a registered number (replies go out as SMS):
 
@@ -23,7 +32,7 @@ Send these to 21213 from a registered number (replies go out as SMS):
 | `bari360 rent` | tenant | this month's rent: due or paid |
 | `bari360 help` (or anything else) | anyone registered | the list of commands |
 
-Unknown numbers get "Sign up at <app url> to use Bari360." Commands ignore case and extra spaces. To add a command, add one `SmsCommand` class in `sms/`.
+Unknown numbers get "Sign up at <APP_BASE_URL> to use Bari360." Commands ignore case and extra spaces. To add a command, add one `SmsCommand` class in `sms/`.
 
 ## Deploy to Azure
 Target: Ubuntu 24.04 VM (about 0.8 GB RAM + 2 GB swap). The app runs as a systemd service behind Nginx, with PostgreSQL on the same VM. Files are in `deploy/`.
@@ -44,21 +53,17 @@ sudo useradd --system --home /opt/bari360 --shell /usr/sbin/nologin bari360
 sudo mkdir -p /opt/bari360 /etc/bari360 && sudo chown bari360:bari360 /opt/bari360
 ```
 
-**4. Add the secrets.** Copy `deploy/bari360.env.example` to the VM and fill it in (password from Applink, the DB password from step 3, your public `APP_URL`).
+**4. Add the secrets.** Copy `deploy/bari360.env.example` to the VM and fill it in (the live password from Applink, the DB password from step 3, and `APP_BASE_URL=https://172.197.222.180`).
 ```bash
 scp -i KEY deploy/bari360.env.example azureuser@172.197.222.180:/tmp/bari360.env
 ssh -i KEY azureuser@172.197.222.180 'sudo install -o root -g bari360 -m 640 /tmp/bari360.env /etc/bari360/bari360.env && rm /tmp/bari360.env && sudo nano /etc/bari360/bari360.env'
 ```
 
-**5. Install the service and Nginx.**
+**5. Install the service.** (Nginx and HTTPS come in step 7.)
 ```bash
-scp -i KEY deploy/bari360.service deploy/nginx-bari360.conf azureuser@172.197.222.180:/tmp/
+scp -i KEY deploy/bari360.service azureuser@172.197.222.180:/tmp/
 ssh -i KEY azureuser@172.197.222.180 '
   sudo install -m 644 /tmp/bari360.service /etc/systemd/system/bari360.service
-  sudo install -m 644 /tmp/nginx-bari360.conf /etc/nginx/sites-available/bari360
-  sudo ln -sf /etc/nginx/sites-available/bari360 /etc/nginx/sites-enabled/bari360
-  sudo rm -f /etc/nginx/sites-enabled/default
-  sudo nginx -t && sudo systemctl reload nginx
   sudo systemctl daemon-reload && sudo systemctl enable bari360'
 ```
 
@@ -66,20 +71,39 @@ ssh -i KEY azureuser@172.197.222.180 '
 ```bash
 KEY=~/.ssh/azure.pem ./deploy/deploy.sh
 ```
-It builds the jar, copies it over, restarts the service and checks `http://127.0.0.1:8080/actuator/health` on the VM. Logs: `sudo journalctl -u bari360 -f`.
+It builds the jar, copies it over, restarts the service and checks `http://127.0.0.1:8080/actuator/health` on the VM (the app listens on port 8080 only; Nginx is the public door). Logs: `sudo journalctl -u bari360 -f`.
 
-**7. HTTPS.** Browsers only allow the GPS pin and Secure cookies on HTTPS, so get a domain pointing at the VM, then:
-```bash
-sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d YOUR_DOMAIN
-```
-Set `server_name YOUR_DOMAIN;` in `/etc/nginx/sites-available/bari360` first, and `APP_URL=https://YOUR_DOMAIN` in the env file. For a plain-HTTP demo only, set `COOKIE_SECURE=false` (sign-in then works over HTTP, but the GPS pin will not).
+**7. HTTPS on the bare IP (no domain needed).** Browsers only allow the GPS pin and Secure cookies on HTTPS, and Applink callbacks must be HTTPS. Let's Encrypt can issue a certificate for an IP address; it lives only about 6 days (the `shortlived` profile), so it renews automatically twice a day.
 
-**8. Tell Applink where you are.** In the Applink portal set the callback URLs to `https://YOUR_DOMAIN/sms/receive`, `/sms/report` and `/subscription/notify`, and make sure the VM's public IP (172.197.222.180) is on the allow-list.
+1. In the Azure portal, ports 80 and 443 must be open to the internet (Let's Encrypt checks on port 80).
+2. Copy the `deploy/` folder to the VM and run the script as root. It installs certbot from snap (needs 5.4 or newer), then asks for the certificate with
+   `certbot certonly --webroot -w /var/www/certbot --preferred-profile shortlived --ip-address 172.197.222.180`.
+   ```bash
+   scp -i KEY -r deploy azureuser@172.197.222.180:/tmp/deploy
+   ssh -i KEY azureuser@172.197.222.180
+   cd /tmp/deploy && sudo ./setup-https.sh staging   # rehearsal against Let's Encrypt staging; changes nothing permanent
+   sudo ./setup-https.sh live                        # the real certificate; switches Nginx to HTTPS
+   ```
+   Add `CERTBOT_EMAIL=you@example.com` (with `sudo -E`) if you want expiry emails.
+3. What `live` sets up: Nginx on port 80 serves `/.well-known/acme-challenge/` from `/var/www/certbot` and redirects everything else to `https://172.197.222.180`; port 443 uses `/etc/letsencrypt/live/172.197.222.180/fullchain.pem` and `privkey.pem`; a deploy hook reloads Nginx after every issue or renewal; and the systemd timer `certbot-renew.timer` runs `certbot renew` at 00:00 and 12:00.
+4. Check:
+   ```bash
+   curl -fsS https://172.197.222.180/actuator/health        # {"status":"UP"}
+   systemctl list-timers certbot-renew.timer                # next run in under 12 hours
+   sudo certbot certificates                                # expiry about 6 days ahead
+   ```
+   Keep `COOKIE_SECURE=true`. If the certificate ever lapses, run `sudo certbot renew --force-renewal`. A domain later: change `server_name`, the certificate paths and `APP_BASE_URL`.
+
+**8. Tell Applink where you are.** In the Applink portal, make sure the VM's public IP (172.197.222.180) is on the allow-list, then set the three callback URLs to:
+- SMS delivery report: `https://172.197.222.180/sms/report`
+- SMS receive (MO): `https://172.197.222.180/sms/receive`
+- Subscription notification: `https://172.197.222.180/subscription/notify`
+
+All three always answer `{"statusCode":"S1000","statusDetail":"Success"}`, ignore repeated deliveries (kept 7 days), and silently drop bad or malformed bodies.
 
 **Check it works.**
 ```bash
-curl https://YOUR_DOMAIN/actuator/health      # {"status":"UP"}
+curl https://172.197.222.180/actuator/health      # {"status":"UP"}
 ```
 Then sign in with a whitelisted team number. Only `/actuator/health` is exposed; there is no H2 console and no demo data in production.
 
