@@ -15,6 +15,18 @@ public final class MessageTemplates {
         return "Your Bari360 landlord plan is active.";
     }
 
+    public static String planStopped() {
+        return "Your Bari360 landlord plan is stopped. You will not be charged again. Start it again any time in the app.";
+    }
+
+    public static String planStoppedAndOptedOut() {
+        return "Your Bari360 landlord plan is stopped and you will not be charged again. Texts are off; send bari360 start to turn them back on.";
+    }
+
+    public static String planStopFailed() {
+        return "We could not stop your Bari360 plan right now. Texts are off. Please send bari360 unsub again in a few minutes.";
+    }
+
     public static String tenancyRequested(String flat, String building) {
         return "New tenant request for flat " + flat + " at " + building + ". Open Bari360 to review.";
     }

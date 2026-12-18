@@ -36,6 +36,7 @@ class SubscriptionServiceTest {
         when(repo.findById(ID)).thenAnswer(i -> Optional.ofNullable(row));
         when(repo.save(any(Subscription.class))).thenAnswer(i -> row = i.getArgument(0));
         when(sms.send(anyString(), anyString())).thenReturn(true);
+        when(sms.send(anyString(), anyString(), any())).thenReturn(true);
     }
 
     Subscription pending(Instant requestedAt) {
@@ -202,5 +203,50 @@ class SubscriptionServiceTest {
     void anExpiredPendingOtpIsNotShownAsPending() {
         pending(NOW.minus(Duration.ofMinutes(6)));
         assertFalse(service.view(ID).otpPending());
+    }
+
+    // ---- stop ----
+
+    @Test
+    void stopPlanUnsubscribesAndMarksTheMirrorUnregistered() {
+        pending(NOW.minusSeconds(30)).setStatus("REGISTERED");
+        when(applink.unsubscribe(PHONE)).thenReturn(new SubscriptionActionResult("S1000", "UNREGISTERED."));
+
+        assertEquals(SubscriptionService.StopResult.STOPPED, service.stopPlan(ID, PHONE));
+        assertEquals("UNREGISTERED", row.getStatus());
+        assertEquals(NOW, row.getStatusUpdatedAt());
+        assertEquals(NOW, row.getLastConfirmedAt());
+        assertNull(row.getOtpReferenceNo());
+    }
+
+    @Test
+    void stopPlanWorksWithoutAnyLocalRowAndStillGoesByApplinksAnswer() {
+        row = null;
+        when(applink.unsubscribe(PHONE)).thenReturn(new SubscriptionActionResult("S1000", "UNREGISTERED"));
+        assertEquals(SubscriptionService.StopResult.STOPPED, service.stopPlan(ID, PHONE));
+        assertEquals("UNREGISTERED", row.getStatus());
+    }
+
+    @Test
+    void aFailedOrUnconfirmedUnsubscribeLeavesTheMirrorAlone() {
+        pending(NOW.minusSeconds(30)).setStatus("REGISTERED");
+        when(applink.unsubscribe(PHONE)).thenReturn(new SubscriptionActionResult("E_CLIENT", null));
+        assertEquals(SubscriptionService.StopResult.FAILED, service.stopPlan(ID, PHONE));
+        when(applink.unsubscribe(PHONE)).thenReturn(new SubscriptionActionResult("S1000", "REGISTERED"));
+        assertEquals(SubscriptionService.StopResult.FAILED, service.stopPlan(ID, PHONE));
+        assertEquals("REGISTERED", row.getStatus());
+    }
+
+    @Test
+    void theStopButtonConfirmsBySmsAsAReplyAndOnlyWhenItWorked() {
+        pending(NOW.minusSeconds(30)).setStatus("REGISTERED");
+        when(applink.unsubscribe(PHONE)).thenReturn(new SubscriptionActionResult("S1000", "UNREGISTERED"));
+        service.stopPlanAndConfirm(ID, PHONE);
+        verify(sms).send(PHONE, MessageTemplates.planStopped(), SmsKind.REPLY);
+
+        reset(sms);
+        when(applink.unsubscribe(PHONE)).thenReturn(new SubscriptionActionResult("E1313", null));
+        service.stopPlanAndConfirm(ID, PHONE);
+        verifyNoInteractions(sms);
     }
 }

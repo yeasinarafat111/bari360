@@ -14,4 +14,7 @@ public interface ApplinkClient {
 
     /** POST /subscription/getSubscriberChargingInfo. Returns status, e.g. REGISTERED / TEMPORARY_BLOCKED. */
     String getSubscriberChargingInfo(String msisdn);
+
+    /** POST /subscription/send with action "0": unregisters the subscriber. Safe to repeat. Decide by the returned subscriptionStatus. */
+    SubscriptionActionResult unsubscribe(String msisdn);
 }

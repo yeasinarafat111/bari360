@@ -12,6 +12,7 @@
         <th:block th:if="${plan.active}">
             <p class="mb-0">Your plan is active. Buildings, flats, tenant requests and jobs are unlocked.</p>
             <a class="btn btn-primary w-100" href="/building"><i class="bi bi-buildings"></i>Go to my building</a>
+            <a class="btn btn-outline-primary w-100" href="/plan/stop"><i class="bi bi-x-circle"></i>Stop plan</a>
         </th:block>
 
         <th:block th:if="${plan.otpPending}">
@@ -32,6 +33,7 @@
 
         <th:block th:if="${!plan.active and !plan.otpPending}">
             <p th:if="${plan.blocked}" class="mb-0">Your plan is paused because your mobile balance is too low. Top up, then check again.</p>
+            <a th:if="${plan.blocked}" class="btn btn-outline-primary w-100" href="/plan/stop"><i class="bi bi-x-circle"></i>Stop plan</a>
             <th:block th:unless="${plan.blocked}">
                 <p class="mb-0">The plan unlocks your building, flats, tenant requests and jobs. It costs <strong>BDT 3 per day</strong>, charged to your mobile balance. We text you a code to confirm. Tick the box below first: we only send the code after you agree.</p>
                 <form method="post" action="/plan/start" class="b-stack mb-0">
