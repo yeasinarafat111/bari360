@@ -32,7 +32,7 @@ class PlanGuardRoutesTest {
 
     @Test
     void landlordWithoutAPlanIsSentToPlanOnEveryLandlordRoute() throws Exception {
-        when(access.accessFor(anyLong(), anyString())).thenReturn(Access.NEEDS_PLAN);
+        when(access.accessFor(anyLong())).thenReturn(Access.NEEDS_PLAN);
         for (String path : LANDLORD_ROUTES) {
             mvc.perform(get(path).sessionAttr(SessionUser.KEY, LANDLORD)).andExpect(redirectedUrl("/plan"));
         }
@@ -42,7 +42,7 @@ class PlanGuardRoutesTest {
 
     @Test
     void blockedLandlordSeesTheTopUpPage() throws Exception {
-        when(access.accessFor(anyLong(), anyString())).thenReturn(Access.BLOCKED);
+        when(access.accessFor(anyLong())).thenReturn(Access.BLOCKED);
         mvc.perform(get("/building").sessionAttr(SessionUser.KEY, LANDLORD)).andExpect(redirectedUrl("/plan/blocked"));
         mvc.perform(get("/plan/blocked").sessionAttr(SessionUser.KEY, LANDLORD))
                 .andExpect(status().isOk());
@@ -50,7 +50,7 @@ class PlanGuardRoutesTest {
 
     @Test
     void landlordWithAPlanReachesTheirPages() throws Exception {
-        when(access.accessFor(anyLong(), anyString())).thenReturn(Access.ALLOWED);
+        when(access.accessFor(anyLong())).thenReturn(Access.ALLOWED);
         mvc.perform(get("/building/new").sessionAttr(SessionUser.KEY, LANDLORD)).andExpect(status().isOk());
         mvc.perform(get("/tenancy/requests").sessionAttr(SessionUser.KEY, LANDLORD)).andExpect(status().isOk());
         mvc.perform(get("/jobs").sessionAttr(SessionUser.KEY, LANDLORD)).andExpect(status().isOk());
@@ -58,12 +58,12 @@ class PlanGuardRoutesTest {
 
     @Test
     void planPagePublicPagesAndTenantsAreNeverGuarded() throws Exception {
-        when(access.accessFor(anyLong(), anyString())).thenReturn(Access.NEEDS_PLAN);
+        when(access.accessFor(anyLong())).thenReturn(Access.NEEDS_PLAN);
         mvc.perform(get("/plan").sessionAttr(SessionUser.KEY, LANDLORD)).andExpect(status().isOk());
         mvc.perform(get("/").sessionAttr(SessionUser.KEY, LANDLORD)).andExpect(status().isOk());
         mvc.perform(get("/find")).andExpect(status().isOk());
         mvc.perform(get("/jobs").sessionAttr(SessionUser.KEY, TENANT)).andExpect(status().isOk());
         mvc.perform(get("/me").sessionAttr(SessionUser.KEY, TENANT)).andExpect(status().isOk());
-        verify(access, never()).accessFor(eq(TENANT.id()), anyString());
+        verify(access, never()).accessFor(eq(TENANT.id()));
     }
 }

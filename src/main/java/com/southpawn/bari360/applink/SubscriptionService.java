@@ -31,15 +31,13 @@ public class SubscriptionService {
     private final SubscriptionRepository subscriptions;
     private final ApplinkClient applink;
     private final SmsSender sms;
-    private final PlanAccessService access;
     private final Clock clock;
 
     public SubscriptionService(SubscriptionRepository subscriptions, ApplinkClient applink, SmsSender sms,
-                               PlanAccessService access, Clock clock) {
+                               Clock clock) {
         this.subscriptions = subscriptions;
         this.applink = applink;
         this.sms = sms;
-        this.access = access;
         this.clock = clock;
     }
 
@@ -115,9 +113,9 @@ public class SubscriptionService {
         String status = reportedStatus == null || reportedStatus.isBlank() ? "REGISTERED" : reportedStatus;
         sub.setStatus(status);
         sub.setStatusUpdatedAt(clock.instant());
+        sub.setLastConfirmedAt(clock.instant());
         clearOtp(sub);
         subscriptions.save(sub);
-        access.invalidate(phone);
         if (!usable(status)) return VerifyResult.PENDING; // e.g. INITIAL: wait for the notification
         if (!sms.send(phone, MessageTemplates.planActive())) log.warn("plan-active SMS was not accepted");
         return VerifyResult.ACTIVATED;

@@ -24,12 +24,11 @@ class SubscriptionServiceTest {
     SubscriptionRepository repo = mock(SubscriptionRepository.class);
     ApplinkClient applink = mock(ApplinkClient.class);
     SmsSender sms = mock(SmsSender.class);
-    PlanAccessService access = mock(PlanAccessService.class);
     SubscriptionService service = serviceAt(NOW);
     Subscription row;
 
     SubscriptionService serviceAt(Instant now) {
-        return new SubscriptionService(repo, applink, sms, access, Clock.fixed(now, ZoneOffset.UTC));
+        return new SubscriptionService(repo, applink, sms, Clock.fixed(now, ZoneOffset.UTC));
     }
 
     @BeforeEach
@@ -95,7 +94,7 @@ class SubscriptionServiceTest {
         assertEquals("REGISTERED", row.getStatus());
         assertNull(row.getOtpReferenceNo());
         verify(sms).send(PHONE, "Your Bari360 landlord plan is active.");
-        verify(access).invalidate(PHONE);
+        assertEquals(NOW, row.getLastConfirmedAt());
     }
 
     @Test

@@ -33,7 +33,7 @@ public class LandlordPlanGuard implements HandlerInterceptor {
         var user = currentUser.get(request.getSession(), Role.LANDLORD);
         if (user.isEmpty()) return true;
 
-        switch (access.accessFor(user.get().id(), user.get().phone())) {
+        switch (access.accessFor(user.get().id())) {
             case ALLOWED:
                 return true;
             case BLOCKED:

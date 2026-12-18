@@ -24,6 +24,8 @@ public class Subscription {
     private String status; // as reported by Applink
     private Instant statusUpdatedAt; // timestamp of the notification that set status; older ones are ignored
     private Instant lastChargedAt;
+    /** When this row was last confirmed by Applink: a notification or the reconcile job. Null = never. */
+    private Instant lastConfirmedAt;
 
     // Pending Applink OTP (kept server-side, never sent to the browser)
     private String otpReferenceNo;
