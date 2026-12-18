@@ -23,6 +23,8 @@ class SmsReceiveControllerTest {
     @Autowired MockMvc mvc;
     @Autowired AppProperties props;
     @MockitoBean SmsCommandService commands;
+    @Autowired @org.springframework.beans.factory.annotation.Qualifier("callbackExecutor")
+    org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor executor;
 
     @Test
     void anInboundSmsIsPassedToTheCommandServiceAndAcknowledged() throws Exception {
@@ -32,6 +34,7 @@ class SmsReceiveControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.statusCode").value("S1000"));
 
+        com.southpawn.bari360.applink.CallbackExecutorSupport.drain(executor);
         var captor = ArgumentCaptor.forClass(SmsReceive.class);
         verify(commands).handle(captor.capture());
         org.junit.jupiter.api.Assertions.assertEquals("tel:8801712345678", captor.getValue().sourceAddress());
@@ -44,12 +47,14 @@ class SmsReceiveControllerTest {
         mvc.perform(post("/sms/receive").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"applicationId\":\"APP_OTHER\",\"sourceAddress\":\"tel:8801712345678\",\"message\":\"bari360 code\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.statusCode").value("S1000"));
+        com.southpawn.bari360.applink.CallbackExecutorSupport.drain(executor);
         verify(commands, never()).handle(any());
     }
 
     @Test
     void aBodylessCallbackIsStillAcknowledged() throws Exception {
         mvc.perform(post("/sms/receive")).andExpect(status().isOk());
+        com.southpawn.bari360.applink.CallbackExecutorSupport.drain(executor);
         verify(commands, never()).handle(any());
     }
 }
