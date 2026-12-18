@@ -121,6 +121,68 @@ public final class MessageTemplates {
         return "Rent received: BDT " + money(rent) + " for " + month + ". Thank you. - Bari360";
     }
 
+    // ---- service payments, disputes and payouts ----
+
+    public static String paymentConfirmedCustomer(String amount) {
+        return "Bari360 received your payment of " + amount + ". It is held safely and paid to the technician 3 days after you close the job.";
+    }
+
+    public static String paymentConfirmedTechnician(String amount, String trade) {
+        return "Payment of " + amount + " for your " + trade + " job is confirmed and held by Bari360. You can start the work.";
+    }
+
+    public static String paymentReferenceRejected() {
+        return "We could not match your Bari360 payment reference. Open the job and send the correct bank or bKash reference.";
+    }
+
+    public static String disputeOpenedCustomer() {
+        return "Your Bari360 dispute is open. The payment stays on hold. We will assign an inspector and text you.";
+    }
+
+    public static String disputeOpenedTechnician(String trade) {
+        return "The customer opened a dispute on your " + trade + " job. The payment is on hold until an inspector decides.";
+    }
+
+    public static String inspectorAssignedInspector(String trade) {
+        return "You are assigned a Bari360 " + trade + " dispute to inspect. Open the app for the checklist.";
+    }
+
+    public static String inspectorAssignedParty() {
+        return "A Bari360 inspector was assigned to your disputed job and will visit you. We will text you the result.";
+    }
+
+    public static String verdictRightCustomer() {
+        return "The Bari360 inspector found the work was done correctly. The payment goes to the technician.";
+    }
+
+    public static String verdictRightTechnician(String amount) {
+        return "The Bari360 inspector found your work was correct. Your payout of " + amount + " is being prepared.";
+    }
+
+    public static String verdictRefundCustomer(String amount) {
+        return "The Bari360 inspector found the work was not right. We will refund " + amount + " and text you when it is sent.";
+    }
+
+    public static String verdictRedoCustomer(String technicianName) {
+        return "The Bari360 inspector found the work was not right. " + technicianName + " will redo it for free. Open the app for details.";
+    }
+
+    public static String verdictWrongTechnician() {
+        return "The Bari360 inspector found problems with your job. You got a strike and a training task. Open the app for details.";
+    }
+
+    public static String redoJobTechnician(String trade) {
+        return "You were chosen for a free " + trade + " redo job on Bari360. Open the app to see it.";
+    }
+
+    public static String payoutSent(String amount) {
+        return "Bari360 sent your payout of " + amount + ". Check your bank or bKash.";
+    }
+
+    public static String refundSent(String amount) {
+        return "Bari360 sent your refund of " + amount + ". Check your bank or bKash.";
+    }
+
     /** 12000.00 -> "12,000"; no decimals, rent is whole taka. */
     private static String money(BigDecimal amount) {
         return amount == null ? "0" : String.format("%,d", amount.setScale(0, RoundingMode.HALF_UP).longValue());

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 
 import com.southpawn.bari360.applink.SmsKind;
 import com.southpawn.bari360.applink.SmsSender;
+import com.southpawn.bari360.config.StaffRoles;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -37,7 +38,7 @@ class SignInServiceTest {
     }
 
     SignInService serviceAt(Instant now) {
-        return new SignInService(codes, users, sms, codeLog, Clock.fixed(now, ZoneOffset.UTC));
+        return new SignInService(codes, users, sms, codeLog, Clock.fixed(now, ZoneOffset.UTC), StaffRoles.none());
     }
 
     /** Issues a code and returns the plain 6 digits that were texted. */
@@ -120,6 +121,48 @@ class SignInServiceTest {
         when(users.findByPhone(PHONE)).thenReturn(Optional.of(existing));
 
         assertEquals(Role.TENANT, service.verifyCode(PHONE, code, Role.LANDLORD).orElseThrow().getRole());
+    }
+
+    SignInService withStaff(String admins, String inspectors) {
+        return new SignInService(codes, users, sms, codeLog, Clock.fixed(NOW, ZoneOffset.UTC), new StaffRoles(admins, inspectors));
+    }
+
+    @Test
+    void aConfiguredAdminPhoneBecomesAdminEvenAsAnExistingTenant() {
+        service = withStaff("01712345678", "");
+        var saved = new SignInCode[1];
+        String code = issueCode(saved);
+        when(codes.findById(PHONE)).thenReturn(Optional.of(saved[0]));
+        var existing = new User();
+        existing.setPhone(PHONE);
+        existing.setRole(Role.TENANT);
+        when(users.findByPhone(PHONE)).thenReturn(Optional.of(existing));
+
+        assertEquals(Role.ADMIN, service.verifyCode(PHONE, code, Role.TENANT).orElseThrow().getRole());
+    }
+
+    @Test
+    void aConfiguredInspectorPhoneBecomesInspectorWhenNew() {
+        service = withStaff("", "8801712345678");
+        var saved = new SignInCode[1];
+        String code = issueCode(saved);
+        when(codes.findById(PHONE)).thenReturn(Optional.of(saved[0]));
+        when(users.findByPhone(PHONE)).thenReturn(Optional.empty());
+
+        assertEquals(Role.INSPECTOR, service.verifyCode(PHONE, code, Role.LANDLORD).orElseThrow().getRole());
+    }
+
+    @Test
+    void anAdminNotOnTheListKeepsTheRoleTheySeedingGaveThem() {
+        var saved = new SignInCode[1];
+        String code = issueCode(saved);
+        when(codes.findById(PHONE)).thenReturn(Optional.of(saved[0]));
+        var admin = new User();
+        admin.setPhone(PHONE);
+        admin.setRole(Role.ADMIN);
+        when(users.findByPhone(PHONE)).thenReturn(Optional.of(admin));
+
+        assertEquals(Role.ADMIN, service.verifyCode(PHONE, code, Role.TENANT).orElseThrow().getRole());
     }
 
     @Test

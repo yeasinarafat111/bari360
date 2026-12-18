@@ -51,6 +51,7 @@
             <a th:if="${me != null and me.role().name() == 'TENANT'}" href="/me" th:classappend="${active == 'building'} ? 'is-active'"><i class="bi bi-house-heart"></i>My home</a>
             <a th:if="${me != null and me.role().name() == 'TENANT'}" href="/tenancy/find" th:classappend="${active == 'requests'} ? 'is-active'"><i class="bi bi-building-add"></i>Find my building</a>
             <a th:if="${me != null}" href="/jobs" th:classappend="${active == 'jobs'} ? 'is-active'"><i class="bi bi-briefcase"></i>Jobs</a>
+            <a th:if="${me != null and me.role().name() == 'TECHNICIAN'}" href="/technician/profile" th:classappend="${active == 'profile'} ? 'is-active'"><i class="bi bi-wallet2"></i>Payout details</a>
             <a th:if="${me != null and me.role().name() == 'LANDLORD'}" href="/plan" th:classappend="${active == 'plan'} ? 'is-active'"><i class="bi bi-credit-card"></i>Plan</a>
             <a href="/find" th:classappend="${active == 'find'} ? 'is-active'"><i class="bi bi-search"></i>Find an address</a>
             <a href="/technicians" th:classappend="${active == 'technicians'} ? 'is-active'"><i class="bi bi-tools"></i>Technicians</a>
@@ -69,6 +70,7 @@
             <li><a href="/" th:classappend="${active == 'home'} ? 'is-active'" th:attr="aria-current=${active == 'home'} ? 'page'"><i class="bi bi-house-door"></i>Home</a></li>
             <li th:if="${me != null and me.role().name() == 'TENANT'}"><a href="/me" th:classappend="${active == 'building'} ? 'is-active'" th:attr="aria-current=${active == 'building'} ? 'page'"><i class="bi bi-house-heart"></i>My home</a></li>
             <li th:if="${me != null and me.role().name() == 'TECHNICIAN'}"><a href="/jobs" th:classappend="${active == 'jobs'} ? 'is-active'" th:attr="aria-current=${active == 'jobs'} ? 'page'"><i class="bi bi-briefcase"></i>Jobs</a></li>
+            <li th:if="${me != null and me.role().name() == 'TECHNICIAN'}"><a href="/technician/profile" th:classappend="${active == 'profile'} ? 'is-active'" th:attr="aria-current=${active == 'profile'} ? 'page'"><i class="bi bi-wallet2"></i>Payout</a></li>
             <li th:if="${me == null or me.role().name() == 'LANDLORD'}"><a href="/building" th:classappend="${active == 'building'} ? 'is-active'" th:attr="aria-current=${active == 'building'} ? 'page'"><i class="bi bi-buildings"></i>My building</a></li>
             <li><a href="/find" th:classappend="${active == 'find'} ? 'is-active'" th:attr="aria-current=${active == 'find'} ? 'page'"><i class="bi bi-search"></i>Find</a></li>
             <li><a href="/technicians" th:classappend="${active == 'technicians'} ? 'is-active'" th:attr="aria-current=${active == 'technicians'} ? 'page'"><i class="bi bi-tools"></i>Technicians</a></li>
@@ -91,6 +93,8 @@
                 <a href="/admin" th:classappend="${active == 'overview'} ? 'is-active'">Overview</a>
                 <a href="/admin/technicians" th:classappend="${active == 'technicians'} ? 'is-active'">Technicians</a>
                 <a href="/jobs" th:classappend="${active == 'jobs'} ? 'is-active'">Jobs</a>
+                <a th:if="${me != null and me.role().name() == 'ADMIN'}" href="/admin/payments" th:classappend="${active == 'payments' or active == 'disputes' or active == 'payouts'} ? 'is-active'">Payments</a>
+                <a th:if="${me != null and me.role().name() == 'INSPECTOR'}" href="/inspector" th:classappend="${active == 'inspections'} ? 'is-active'">Inspections</a>
                 <a href="/technicians">Directory</a>
             </nav>
             <div class="b-topbar__end">
@@ -106,6 +110,10 @@
             <a href="/admin" th:classappend="${active == 'overview'} ? 'is-active'"><i class="bi bi-speedometer2"></i>Overview</a>
             <a href="/admin/technicians" th:classappend="${active == 'technicians'} ? 'is-active'"><i class="bi bi-person-badge"></i>Technicians</a>
             <a href="/jobs" th:classappend="${active == 'jobs'} ? 'is-active'"><i class="bi bi-briefcase"></i>Jobs</a>
+            <a th:if="${me != null and me.role().name() == 'ADMIN'}" href="/admin/payments" th:classappend="${active == 'payments'} ? 'is-active'"><i class="bi bi-cash-coin"></i>Payments to confirm</a>
+            <a th:if="${me != null and me.role().name() == 'ADMIN'}" href="/admin/disputes" th:classappend="${active == 'disputes'} ? 'is-active'"><i class="bi bi-flag"></i>Disputes</a>
+            <a th:if="${me != null and me.role().name() == 'ADMIN'}" href="/admin/payouts" th:classappend="${active == 'payouts'} ? 'is-active'"><i class="bi bi-send-check"></i>Payouts due</a>
+            <a th:if="${me != null and me.role().name() == 'INSPECTOR'}" href="/inspector" th:classappend="${active == 'inspections'} ? 'is-active'"><i class="bi bi-clipboard-check"></i>Inspections</a>
             <a href="/technicians"><i class="bi bi-tools"></i>Public directory</a>
             <a href="/"><i class="bi bi-house-door"></i>Home</a>
         </nav>
@@ -120,7 +128,9 @@
             <li><a href="/admin" th:classappend="${active == 'overview'} ? 'is-active'"><i class="bi bi-speedometer2"></i>Overview</a></li>
             <li><a href="/admin/technicians" th:classappend="${active == 'technicians'} ? 'is-active'"><i class="bi bi-person-badge"></i>Techs</a></li>
             <li><a href="/jobs" th:classappend="${active == 'jobs'} ? 'is-active'"><i class="bi bi-briefcase"></i>Jobs</a></li>
-            <li><a href="/technicians"><i class="bi bi-tools"></i>Public</a></li>
+            <li th:if="${me != null and me.role().name() == 'ADMIN'}"><a href="/admin/payments" th:classappend="${active == 'payments' or active == 'disputes' or active == 'payouts'} ? 'is-active'"><i class="bi bi-cash-coin"></i>Money</a></li>
+            <li th:if="${me != null and me.role().name() == 'INSPECTOR'}"><a href="/inspector" th:classappend="${active == 'inspections'} ? 'is-active'"><i class="bi bi-clipboard-check"></i>Inspect</a></li>
+            <li th:if="${me == null or (me.role().name() != 'ADMIN' and me.role().name() != 'INSPECTOR')}"><a href="/technicians"><i class="bi bi-tools"></i>Public</a></li>
             <li>
                 <form th:action="@{/logout}" method="post"><button type="submit"><i class="bi bi-box-arrow-right"></i>Sign out</button></form>
             </li>

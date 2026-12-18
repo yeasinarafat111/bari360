@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Disputes')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: adminNavbar('disputes')}"></th:block>
+<main class="b-page">
+    <th:block th:replace="~{fragments/page-header :: header('Disputes', 'Assign an inspector to every open dispute.', null)}"></th:block>
+    <th:block th:replace="~{fragments/admin-tabs :: tabs('disputes')}"></th:block>
+    <div class="b-card b-card--flush">
+        <th:block th:if="${#lists.isEmpty(rows)}"><th:block th:replace="~{fragments/empty-state :: empty('flag', 'No open disputes', 'Disputes opened by customers will appear here.', null, null)}"></th:block></th:block>
+        <table class="b-table b-table--stack" th:unless="${#lists.isEmpty(rows)}">
+            <thead><tr><th scope="col">Job</th><th scope="col">Problem</th><th scope="col">Technician</th><th scope="col">Inspector</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${rows}">
+                <td><a th:href="@{/jobs/{id}(id=${r.jobId})}">#<span th:text="${r.jobId}">1</span></a><br><small th:text="${r.trade} + ' · ' + ${r.amount}">AC · BDT 0</small><br><small th:text="${r.openedAt}">date</small></td>
+                <td data-label="Problem"><span th:text="${r.reason}">Reason</span><br><small th:text="${r.photos} + ' photo(s) · from ' + ${r.customer}">0 photos</small>
+                    <th:block th:if="${r.photos > 0}"><br><a th:href="@{/disputes/{id}/inspection(id=${r.id})}">View photos and report</a></th:block></td>
+                <td data-label="Technician"><span th:text="${r.technician}">Name</span><br><small th:text="${r.technicianStrikes} + ' strike(s)'">0 strikes</small></td>
+                <td data-label="Inspector">
+                    <form method="post" class="b-inline-form" th:action="@{/admin/disputes/{id}/assign(id=${r.id})}">
+                        <label class="visually-hidden" th:for="'insp-' + ${r.id}">Inspector</label>
+                        <select class="form-select" th:id="'insp-' + ${r.id}" name="inspectorId" required>
+                            <option value="">Choose inspector</option>
+                            <option th:each="i : ${inspectors}" th:value="${i.id}" th:text="${i.name} + ' (' + ${i.phone} + ')'" th:selected="${i.id == r.inspectorId}">Name</option>
+                        </select>
+                        <button class="btn btn-sm btn-outline-primary"><i class="bi bi-person-check"></i><span th:text="${r.inspectorId == null} ? 'Assign' : 'Reassign'">Assign</span></button>
+                    </form>
+                    <small th:if="${r.inspector != null}" th:text="'Now: ' + ${r.inspector}">Now: name</small>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>

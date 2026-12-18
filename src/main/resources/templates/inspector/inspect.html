@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Inspection')}"></head>
+<body class="b-body b-app">
+<th:block th:replace="~{fragments/layout :: adminNavbar('inspections')}"></th:block>
+<main class="b-page b-page--mid">
+    <th:block th:replace="~{fragments/page-header :: header('Inspect job #' + ${view.jobId}, ${view.trade}, null)}"></th:block>
+    <div class="b-stack">
+        <section class="b-card">
+            <h2>The complaint</h2>
+            <dl class="b-kv">
+                <dt>Customer</dt><dd th:text="${view.customer}">Name</dd>
+                <dt th:if="${canRecord}">Phone</dt><dd th:if="${canRecord}" th:text="${view.customerPhone}">8801...</dd>
+                <dt>Technician</dt><dd th:text="${view.technician}">Name</dd>
+                <dt>Problem</dt><dd th:text="${view.reason}">Reason</dd>
+            </dl>
+            <div class="b-photos" th:unless="${#lists.isEmpty(view.customerPhotos)}">
+                <a th:each="p : ${view.customerPhotos}" th:href="@{/evidence/{id}(id=${p})}" target="_blank" rel="noopener"><img th:src="@{/evidence/{id}(id=${p})}" alt="Photo from the customer" loading="lazy"></a>
+            </div>
+        </section>
+
+        <form class="b-card" method="post" enctype="multipart/form-data" th:if="${canRecord and view.status == 'ASSIGNED'}" th:action="@{/disputes/{id}/inspection(id=${view.disputeId})}">
+            <h2>Checklist</h2>
+            <ul class="b-checklist">
+                <li th:each="c : ${view.checks}">
+                    <div class="b-checklist__q" th:text="${c.label}">Item</div>
+                    <div class="b-inline-form">
+                        <div class="form-check"><input class="form-check-input" type="radio" th:id="'a-' + ${c.key} + '-yes'" th:name="'answer_' + ${c.key}" value="yes" required><label class="form-check-label" th:for="'a-' + ${c.key} + '-yes'">Yes</label></div>
+                        <div class="form-check"><input class="form-check-input" type="radio" th:id="'a-' + ${c.key} + '-no'" th:name="'answer_' + ${c.key}" value="no" required><label class="form-check-label" th:for="'a-' + ${c.key} + '-no'">No</label></div>
+                    </div>
+                    <div class="mt-2" th:if="${c.readingRequired}">
+                        <label class="form-label" th:for="'r-' + ${c.key}">Reading (with temperature)</label>
+                        <input class="form-control" th:id="'r-' + ${c.key}" th:name="'reading_' + ${c.key}" maxlength="120" placeholder="e.g. 55 psi at 28 C" required>
+                    </div>
+                </li>
+            </ul>
+
+            <h2 class="mt-4">Verdict</h2>
+            <div class="b-seg mb-3">
+                <div><input type="radio" name="verdict" id="v-right" value="TECHNICIAN_RIGHT" required><label for="v-right"><i class="bi bi-check-circle"></i>Technician was right</label></div>
+                <div><input type="radio" name="verdict" id="v-wrong" value="TECHNICIAN_WRONG"><label for="v-wrong"><i class="bi bi-x-circle"></i>Technician was wrong</label></div>
+            </div>
+            <th:block th:replace="~{fragments/form-field :: field('remedy', 'If wrong: what should happen?', ~{::remedyInput}, 'Needed only when the technician was wrong. A strike and a training task are added automatically.', null)}">
+                <select th:fragment="remedyInput" class="form-select" id="remedy" name="remedy">
+                    <option value="">Not needed</option>
+                    <option value="REFUND">Refund the customer</option>
+                    <option value="REDO">Free redo by another verified technician</option>
+                </select>
+            </th:block>
+            <div class="mt-3">
+                <th:block th:replace="~{fragments/form-field :: field('note', 'Notes', ~{::noteInput}, null, null)}">
+                    <textarea th:fragment="noteInput" class="form-control" id="note" name="note" rows="3" maxlength="1000"></textarea>
+                </th:block>
+            </div>
+            <div class="mt-3">
+                <th:block th:replace="~{fragments/form-field :: field('photos', 'Your photos', ~{::photoInput}, 'Up to 5 photos of the work (JPEG, PNG or WebP).', null)}">
+                    <input th:fragment="photoInput" class="form-control" type="file" id="photos" name="photos" accept="image/jpeg,image/png,image/webp" multiple>
+                </th:block>
+            </div>
+            <button class="btn btn-primary w-100 mt-4"><i class="bi bi-clipboard-check"></i>Record verdict</button>
+        </form>
+
+        <section class="b-card" th:if="${!canRecord or view.status != 'ASSIGNED'}">
+            <h2>Inspection report</h2>
+            <p th:if="${view.status != 'RESOLVED'}" class="text-muted">The inspector has not recorded a verdict yet.</p>
+            <ul class="b-checklist" th:if="${view.status == 'RESOLVED'}">
+                <li th:each="c : ${view.checks}">
+                    <div class="b-checklist__q" th:text="${c.label}">Item</div>
+                    <span th:text="${c.passed == true} ? 'Yes' : 'No'">Yes</span><span th:if="${c.reading != null}" th:text="' · ' + ${c.reading}"> reading</span>
+                </li>
+            </ul>
+            <p th:if="${view.verdict != null}"><strong th:text="${view.verdict == 'TECHNICIAN_RIGHT'} ? 'Technician was right' : 'Technician was wrong'">Verdict</strong><br><span th:text="${view.verdictNote}">Note</span></p>
+            <div class="b-photos" th:unless="${#lists.isEmpty(view.inspectorPhotos)}">
+                <a th:each="p : ${view.inspectorPhotos}" th:href="@{/evidence/{id}(id=${p})}" target="_blank" rel="noopener"><img th:src="@{/evidence/{id}(id=${p})}" alt="Photo from the inspector" loading="lazy"></a>
+            </div>
+        </section>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/toast :: toasts}"></th:block>
+</body>
+</html>

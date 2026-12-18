@@ -7,5 +7,7 @@ public enum EvidenceKind {
     BEFORE,
     AFTER,
     EXTRA_WORK,
-    AC_GAUGE
+    AC_GAUGE,
+    DISPUTE,
+    INSPECTION
 }

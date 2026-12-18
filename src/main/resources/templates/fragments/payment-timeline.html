@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+<!--/* Payment timeline: awaiting payment, paid, held until, then released / disputed / refunded.
+   steps = PaymentCard.steps (title, detail, status DONE | CURRENT | UPCOMING | PROBLEM).
+   Use: ~{fragments/payment-timeline :: timeline(${payment.steps})} */-->
+<ol th:fragment="timeline(steps)" class="b-timeline">
+    <li th:each="st : ${steps}"
+        th:classappend="${st.status.name() == 'DONE'} ? 'is-done' : (${st.status.name() == 'CURRENT'} ? 'is-current' : (${st.status.name() == 'PROBLEM'} ? 'is-problem' : 'is-upcoming'))">
+        <span class="b-timeline__dot" aria-hidden="true"><i th:class="'bi bi-' + (${st.status.name() == 'DONE'} ? 'check-lg' : (${st.status.name() == 'CURRENT'} ? 'hourglass-split' : (${st.status.name() == 'PROBLEM'} ? 'exclamation-lg' : 'circle')))"></i></span>
+        <strong th:text="${st.title}">Step</strong>
+        <span th:text="${st.detail}">Detail</span>
+    </li>
+</ol>
+</body>
+</html>
