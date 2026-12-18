@@ -7,13 +7,22 @@
     <section class="b-hero">
         <div class="b-hero__inner">
             <h1>Type eight digits. Find the door.</h1>
-            <p class="lead">Landlords pin their building once. Tenants use its Bari Code to find it, send a request and get approved by SMS.</p>
+            <p class="lead">Landlords pin their building once. Tenants use its Bari Code to find it, send a request and get approved.</p>
             <form method="get" action="/find">
                 <th:block th:replace="~{fragments/bari-code :: finder('Find an address by Bari Code', null)}"></th:block>
                 <button class="btn btn-primary b-hero__go"><i class="bi bi-search"></i>Find address</button>
             </form>
-            <p class="b-hero__or">New here?</p>
-            <div class="b-hero__roles">
+            <th:block th:if="${home != null}">
+                <p class="b-hero__or">
+                    <strong th:text="${home.name != null} ? 'Welcome back, ' + ${home.name} : 'Welcome back'">Welcome back</strong>
+                    <th:block th:if="${home.demo}"><th:block th:replace="~{fragments/badge :: status('pending', 'Demo account', null)}"></th:block></th:block>
+                </p>
+                <div class="b-hero__roles">
+                    <a th:each="s : ${home.shortcuts}" class="btn btn-outline-primary" th:href="${s.href}"><i th:class="'bi bi-' + ${s.icon}"></i><span th:text="${s.label}">Shortcut</span></a>
+                </div>
+            </th:block>
+            <p th:if="${home == null}" class="b-hero__or">New here?</p>
+            <div th:if="${home == null}" class="b-hero__roles">
                 <a class="btn btn-outline-primary" href="/login?role=landlord"><i class="bi bi-key"></i>I'm a landlord</a>
                 <a class="btn btn-outline-primary" href="/login?role=tenant"><i class="bi bi-house-heart"></i>I'm a tenant</a>
                 <a class="btn btn-outline-primary" href="/login?role=technician&amp;next=/technicians/apply"><i class="bi bi-tools"></i>Become a technician</a>
@@ -26,7 +35,7 @@
         <ol class="b-steps">
             <li><strong>The landlord pins the building</strong><span>Stand at the gate, tap Use my location, and get an 8-digit Bari Code.</span></li>
             <li><strong>The tenant sends a request</strong><span>Find the building with its code and ask to join a flat.</span></li>
-            <li><strong>The landlord approves</strong><span>Both of you get an SMS. Rent records and reminders follow.</span></li>
+            <li><strong>The landlord approves</strong><span>Both of you get a notification. Rent records and reminders follow.</span></li>
         </ol>
         <a class="b-strip mt-4" href="/technicians">
             <i class="bi bi-tools"></i>

@@ -70,18 +70,18 @@
     <form method="post" th:action="@{/jobs/{id}/accept(id=${job.id})}" class="b-card b-stack"
           th:if="${isCustomerActor and job.status.name() == 'QUOTED'}">
         <h2>Accept quote</h2>
-        <p class="text-muted m-0">Once accepted, we will text you a 4-digit start code to share with the technician when they arrive.</p>
+        <p class="text-muted m-0">Once accepted, you get a 4-digit start code in your notifications to share with the technician when they arrive.</p>
         <button class="btn btn-primary"><i class="bi bi-hand-thumbs-up"></i>Accept quote</button>
     </form>
 
     <!-- Customer sees start/finish code reminder -->
     <div class="b-notice b-notice--info" th:if="${isCustomerActor and job.status.name() == 'ACCEPTED'}">
         <i class="bi bi-key"></i>
-        <span>Check your SMS for the 4-digit start code. Share it with the technician only when they arrive.</span>
+        <span>Check your notifications for the 4-digit start code. Share it with the technician only when they arrive.</span>
     </div>
     <div class="b-notice b-notice--info" th:if="${isCustomerActor and job.status.name() == 'STARTED'}">
         <i class="bi bi-key"></i>
-        <span>Check your SMS for the 4-digit finish code. Share it only after inspecting the completed work.</span>
+        <span>Check your notifications for the 4-digit finish code. Share it only after inspecting the completed work.</span>
     </div>
 
     <!-- Technician enters start code + optional before photos -->
@@ -128,7 +128,7 @@
     <form method="post" th:action="@{/jobs/{id}/rate(id=${job.id})}" class="b-card b-stack"
           th:if="${isCustomerActor and job.status.name() == 'CLOSED' and job.rating == null}">
         <h2>Rate this job</h2>
-        <p class="text-muted m-0">Rate in the app below, or reply by SMS: <strong th:text="'bari360 rate ' + ${job.id} + ' 5'">bari360 rate 1 5</strong></p>
+        <p class="text-muted m-0">Rate the work in the app below.</p>
         <th:block th:replace="~{fragments/form-field :: field('stars', 'Rating (1 to 5)', ~{::starsInput}, null, null)}">
             <select th:fragment="starsInput" class="form-select" id="stars" name="stars" required>
                 <option value="5">5 — Excellent</option>

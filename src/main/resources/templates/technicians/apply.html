@@ -34,7 +34,7 @@
                     <td data-label="Phone" th:text="${r.phone}">8801...</td>
                     <td data-label="Confirmation">
                         <th:block th:if="${r.confirmed}"><th:block th:replace="~{fragments/badge :: status('success', 'Confirmed', 'check-circle')}"></th:block></th:block>
-                        <th:block th:unless="${r.confirmed}"><th:block th:replace="~{fragments/badge :: status('pending', 'Waiting for SMS', 'hourglass-split')}"></th:block></th:block>
+                        <th:block th:unless="${r.confirmed}"><th:block th:replace="~{fragments/badge :: status('pending', 'Waiting for reply', 'hourglass-split')}"></th:block></th:block>
                     </td>
                 </tr>
                 </tbody>
@@ -76,7 +76,7 @@
         </th:block>
 
         <h2 class="b-section-title">Two references</h2>
-        <p class="text-muted m-0">Each reference gets an SMS asking them to reply with a confirmation code.</p>
+        <p class="text-muted m-0">Each reference is asked to reply with a confirmation code.</p>
         <div class="row g-3">
             <div class="col-12 col-sm-6">
                 <th:block th:replace="~{fragments/form-field :: field('ref1Name', 'Reference 1 name', ~{::r1n}, null, null)}">
