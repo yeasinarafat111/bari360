@@ -18,7 +18,7 @@ applink:
 
 bari360:
   plan-check: ${PLAN_CHECK:true}   # landlord-only routes need an active plan
-  app-url: ${APP_URL:http://localhost:8080}   # used in SMS replies
+  app-url: ${APP_BASE_URL:http://localhost:8080}   # used in SMS replies
 
 # Only /actuator/health is exposed, in every profile.
 management:

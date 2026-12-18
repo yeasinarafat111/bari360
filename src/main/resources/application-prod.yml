@@ -34,11 +34,11 @@ server:
 applink:
   app-id: ${APPLINK_APP_ID}
   password: ${APPLINK_PASSWORD}
-  base-url: ${APPLINK_BASE_URL:https://api.applink.com.bd}
+  base-url: ${APPLINK_BASE_URL}
 
 bari360:
   plan-check: true
-  app-url: ${APP_URL}
+  app-url: ${APP_BASE_URL}
 
 logging:
   level:
