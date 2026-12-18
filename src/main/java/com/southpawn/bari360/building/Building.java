@@ -30,4 +30,8 @@ public class Building {
     private String bariCode; // 8 digits
 
     private String addressNote;
+
+    /** True for rows created by ProdDemoSeeder (BARI360_DEMO_DATA=true). Shown with a small "Demo" badge. */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean demo;
 }

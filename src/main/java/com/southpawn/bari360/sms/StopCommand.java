@@ -32,7 +32,7 @@ public class StopCommand implements SmsCommand {
 
     @Override
     public String reply(User sender) {
-        preferences.optOut(sender.getPhone());
+        preferences.optOut(sender.smsAddress());
         return MessageTemplates.optedOut();
     }
 }

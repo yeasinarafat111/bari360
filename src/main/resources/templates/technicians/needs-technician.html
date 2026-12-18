@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Technician account needed')}"></head>
+<body class="b-body">
+<th:block th:replace="~{fragments/layout :: navbar('technicians')}"></th:block>
+<main class="b-page b-page--narrow">
+    <div class="b-card">
+        <th:block th:replace="~{fragments/empty-state :: empty('tools', 'This needs a technician account', 'You are signed in as a tenant or landlord. Sign out and create a technician account to apply.', null, null)}"></th:block>
+        <form th:action="@{/logout}" method="post" class="text-center mt-3">
+            <input type="hidden" name="to" value="/login?role=technician&amp;next=/technicians/apply">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-box-arrow-right"></i>Sign out and switch</button>
+        </form>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,6 +1,6 @@
 package com.southpawn.bari360.technician;
 
-import com.southpawn.bari360.auth.SignInService;
+import com.southpawn.bari360.auth.PhoneNumbers;
 import com.southpawn.bari360.payment.Dates;
 import com.southpawn.bari360.payment.Masking;
 import java.util.List;
@@ -46,7 +46,7 @@ public class TechnicianProfileService {
         if (method == null || account == null) return Outcome.BAD_INPUT;
         String number = account.replaceAll("[\\s-]", "");
         if (method == PayoutMethod.BKASH) {
-            String phone = SignInService.normalize(number);
+            String phone = PhoneNumbers.normalize(number);
             if (phone == null) return Outcome.BAD_INPUT;
             t.setPayoutBankName(null);
             t.setPayoutAccount(phone);

@@ -15,6 +15,7 @@ class StopStartCommandTest {
     static User user(String phone) {
         var u = new User();
         u.setPhone(phone);
+        u.setSubscriberId(phone);
         return u;
     }
 

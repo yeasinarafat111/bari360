@@ -1,5 +1,7 @@
 package com.southpawn.bari360.applink;
 
+import com.southpawn.bari360.auth.UserRepository;
+import com.southpawn.bari360.notify.Notifier;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -36,14 +38,16 @@ public class SubscriptionService {
 
     private final SubscriptionRepository subscriptions;
     private final ApplinkClient applink;
-    private final SmsSender sms;
+    private final Notifier notifier;
+    private final UserRepository users;
     private final Clock clock;
 
-    public SubscriptionService(SubscriptionRepository subscriptions, ApplinkClient applink, SmsSender sms,
-                               Clock clock) {
+    public SubscriptionService(SubscriptionRepository subscriptions, ApplinkClient applink, Notifier notifier,
+                               UserRepository users, Clock clock) {
         this.subscriptions = subscriptions;
         this.applink = applink;
-        this.sms = sms;
+        this.notifier = notifier;
+        this.users = users;
         this.clock = clock;
     }
 
@@ -59,8 +63,7 @@ public class SubscriptionService {
         var otp = applink.requestOtp(phone);
         if (!otp.ok()) return StartResult.FAILED;
 
-        sub.setSubscriberId(phone);
-        sub.setConsentText(CONSENT_TEXT);
+        sub.setConsentText(CONSENT_TEXT); // the subscriberId is stored only after the OTP is verified
         sub.setConsentAt(now.atZone(DHAKA).toLocalDateTime());
         sub.setConsentPhone(phone);
         sub.setOtpReferenceNo(otp.referenceNo());
@@ -79,7 +82,7 @@ public class SubscriptionService {
         var result = applink.verifyOtp(sub.getOtpReferenceNo(), otp);
         switch (result.statusCode()) {
             case ApplinkCodes.OK:
-                return activate(sub, phone, result.subscriptionStatus());
+                return activate(sub, phone, result.subscriptionStatus(), result.subscriberId());
             case ApplinkCodes.WRONG_OTP:
                 sub.setOtpAttempts(sub.getOtpAttempts() + 1);
                 if (sub.getOtpAttempts() >= MAX_ATTEMPTS) {
@@ -101,11 +104,13 @@ public class SubscriptionService {
      * Applink and goes by the returned subscriptionStatus, so "already unregistered" is also STOPPED.
      */
     @Transactional
-    public StopResult stopPlan(Long landlordId, String phone) {
-        var result = applink.unsubscribe(phone);
+    public StopResult stopPlan(Long landlordId) {
+        var existing = subscriptions.findById(landlordId).orElse(null);
+        if (existing == null || existing.getSubscriberId() == null) return StopResult.FAILED; // never bound: nothing to stop
+        var result = applink.unsubscribe(existing.getSubscriberId());
         if (!result.unregistered()) return StopResult.FAILED; // keep the mirror: we do not know the plan ended
         var now = clock.instant();
-        var sub = subscriptions.findById(landlordId).orElseGet(() -> blank(landlordId, phone));
+        var sub = existing;
         sub.setStatus("UNREGISTERED");
         sub.setStatusUpdatedAt(now);
         sub.setLastConfirmedAt(now);
@@ -116,8 +121,8 @@ public class SubscriptionService {
 
     /** The "Stop plan" button: stop, then confirm by SMS (a reply to the landlord's own request, so opt-out does not hide it). */
     public StopResult stopPlanAndConfirm(Long landlordId, String phone) {
-        var result = stopPlan(landlordId, phone);
-        if (result == StopResult.STOPPED) SmsSender.quietly(sms, phone, MessageTemplates.planStopped(), SmsKind.REPLY);
+        var result = stopPlan(landlordId);
+        if (result == StopResult.STOPPED) notifier.notify(phone, MessageTemplates.planStopped(), "/plan");
         return result;
     }
 
@@ -144,15 +149,22 @@ public class SubscriptionService {
         return status != null && USABLE.contains(status);
     }
 
-    private VerifyResult activate(Subscription sub, String phone, String reportedStatus) {
+    private VerifyResult activate(Subscription sub, String phone, String reportedStatus, String subscriberId) {
         String status = reportedStatus == null || reportedStatus.isBlank() ? "REGISTERED" : reportedStatus;
         sub.setStatus(status);
         sub.setStatusUpdatedAt(clock.instant());
         sub.setLastConfirmedAt(clock.instant());
+        if (subscriberId != null && !subscriberId.isBlank()) { // the one-time binding: opaque, stored exactly as given
+            sub.setSubscriberId(subscriberId);
+            users.findByPhone(phone).ifPresent(u -> {
+                u.setSubscriberId(subscriberId);
+                users.save(u);
+            });
+        }
         clearOtp(sub);
         subscriptions.save(sub);
         if (!usable(status)) return VerifyResult.PENDING; // e.g. INITIAL: wait for the notification
-        if (!sms.send(phone, MessageTemplates.planActive())) log.warn("plan-active SMS was not accepted");
+        notifier.notify(phone, MessageTemplates.planActive(), "/plan");
         return VerifyResult.ACTIVATED;
     }
 
@@ -168,10 +180,9 @@ public class SubscriptionService {
         sub.setOtpAttempts(0);
     }
 
-    private static Subscription blank(Long landlordId, String phone) {
+    private static Subscription blank(Long landlordId, String phone) { // phone: only to keep call sites readable
         var s = new Subscription();
         s.setLandlordId(landlordId);
-        s.setSubscriberId(phone);
         return s;
     }
 }

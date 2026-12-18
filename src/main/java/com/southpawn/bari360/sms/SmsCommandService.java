@@ -5,9 +5,11 @@ import com.southpawn.bari360.applink.SmsKind;
 import com.southpawn.bari360.applink.SmsSender;
 import com.southpawn.bari360.applink.dto.SmsReceive;
 import com.southpawn.bari360.auth.Role;
+import com.southpawn.bari360.auth.SubscriberIds;
 import com.southpawn.bari360.auth.User;
 import com.southpawn.bari360.auth.UserRepository;
 import java.util.List;
+import java.util.Optional;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
@@ -50,24 +52,25 @@ public class SmsCommandService {
     /** Never throws: the callback must always be acknowledged, and a failed reply is only logged. */
     public void handle(SmsReceive mo) {
         try {
-            String phone = phoneOf(mo.sourceAddress());
-            if (phone == null || !recent.firstTime(mo.requestId())) return;
-            SmsSender.quietly(sms, phone, replyFor(phone, mo.message()), SmsKind.REPLY); // a reply to their own command
+            String address = addressOf(mo.sourceAddress());
+            if (address == null || !recent.firstTime(mo.requestId())) return;
+            SmsSender.quietly(sms, address, replyFor(address, mo.message()), SmsKind.REPLY); // a reply to their own command
         } catch (RuntimeException e) {
             log.warn("sms command failed: {}", e.getClass().getSimpleName());
         }
     }
 
-    private String replyFor(String phone, String message) {
+    /** The sender is found by subscriberId = sourceAddress (opaque when masking is on), never by phone number. */
+    private String replyFor(String address, String message) {
         String name = commandName(message);
         String[] args = commandArgs(message);
-        var sender = users.findByPhone(phone);
+        var sender = bySubscriberId(address);
         if (sender.isEmpty()) {
             var command = commands.get(name);
             if (command instanceof ParameterizedSmsCommand p && p.allowsUnregistered()) {
-                return p.replyByPhone(phone, args);
+                return p.replyByPhone(address.replaceFirst("^tel:", ""), args);
             }
-            if (command != null && command.openToUnknown()) return command.reply(unsaved(phone));
+            if (command != null && command.openToUnknown()) return command.reply(unsaved(address));
             return MessageTemplates.signUpPrompt(appUrl);
         }
         SmsCommand chosen = commands.getOrDefault(name, fallback);
@@ -77,9 +80,18 @@ public class SmsCommandService {
         return chosen.reply(sender.get());
     }
 
-    private static User unsaved(String phone) {
+    private Optional<User> bySubscriberId(String address) {
+        for (String id : SubscriberIds.candidates(address)) {
+            var found = users.findBySubscriberId(id);
+            if (found.isEmpty()) found = users.findByAlertsSubscriberId(id);
+            if (found.isPresent()) return found;
+        }
+        return Optional.empty();
+    }
+
+    private static User unsaved(String address) {
         var u = new User();
-        u.setPhone(phone);
+        u.setSubscriberId(address);
         u.setRole(Role.TENANT); // never saved; only the phone matters
         return u;
     }
@@ -106,9 +118,8 @@ public class SmsCommandService {
         return args;
     }
 
-    private static String phoneOf(String sourceAddress) {
-        if (sourceAddress == null) return null;
-        String phone = sourceAddress.trim().replaceFirst("^tel:", "");
-        return phone.matches("\\d{10,15}") ? phone : null;
+    /** The address exactly as Applink gave it (a plain "tel:8801..." or a masked "tel:<base64>:operator"). */
+    private static String addressOf(String sourceAddress) {
+        return SubscriberIds.valid(sourceAddress) ? sourceAddress.trim() : null;
     }
 }

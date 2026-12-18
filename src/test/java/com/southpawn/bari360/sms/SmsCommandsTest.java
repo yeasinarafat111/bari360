@@ -45,7 +45,7 @@ class SmsCommandsTest {
     @Test
     void codeListsEveryBuildingWhenThereAreSeveral() {
         when(buildings.findByOwnerId(1L)).thenReturn(List.of(building("Rahman Villa", "12345678"), building("Annex", "87654321")));
-        assertEquals("Your Bari Codes: Rahman Villa 12345678; Annex 87654321", code.reply(user(1, Role.LANDLORD)));
+        assertEquals("Bari Codes: Rahman Villa 12345678; Annex 87654321", code.reply(user(1, Role.LANDLORD)));
     }
 
     @Test

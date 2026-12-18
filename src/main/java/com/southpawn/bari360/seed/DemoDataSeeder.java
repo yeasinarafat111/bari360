@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Dev-only demo data. Each block runs only when its table is empty. Test data only. */
 @Component
+@org.springframework.core.annotation.Order(1)
 @Profile("dev")
 public class DemoDataSeeder implements ApplicationRunner {
     private record DemoTech(String name, String phone, String trade, String area, double rating, int completedJobs) {}
@@ -42,13 +43,18 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final BariCodeService codes;
     private final String landlordPhone;
     private final String tenantPhone;
+    private final org.springframework.security.crypto.password.PasswordEncoder encoder;
+    /** Dev only: every demo account signs in with this PIN (printed in the README). */
+    static final String DEV_PIN = "123456";
 
     public DemoDataSeeder(TechnicianRepository technicians, JobRepository jobs,
                           SkillTestRecordRepository skillTests, TrainingRecordRepository trainings,
                           UserRepository users, BuildingRepository buildings,
                           FlatRepository flats, TenancyRepository tenancies, BariCodeService codes,
                           @Value("${DEMO_LANDLORD_PHONE:8801000000010}") String landlordPhone,
-                          @Value("${DEMO_TENANT_PHONE:8801000000011}") String tenantPhone) {
+                          @Value("${DEMO_TENANT_PHONE:8801000000011}") String tenantPhone,
+                          org.springframework.security.crypto.password.PasswordEncoder encoder) {
+        this.encoder = encoder;
         this.technicians = technicians;
         this.jobs = jobs;
         this.skillTests = skillTests;
@@ -224,6 +230,7 @@ public class DemoDataSeeder implements ApplicationRunner {
             u.setName(name);
             u.setRole(role);
             u.setVerified(true);
+            u.setPinHash(encoder.encode(DEV_PIN));
             return users.save(u);
         });
     }

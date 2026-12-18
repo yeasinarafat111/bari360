@@ -32,7 +32,7 @@ class SmsRefAndRateCommandTest {
 
         service.handle(new SmsReceive("APP", "tel:8801711111111", "bari360 ref xy1234 yes", "r1"));
         verify(onboarding).confirmReference("8801711111111", "XY1234");
-        verify(sms).send(eq("8801711111111"), contains("confirmed"), eq(SmsKind.REPLY));
+        verify(sms).send(eq("tel:8801711111111"), contains("confirmed"), eq(SmsKind.REPLY));
     }
 
     @Test
@@ -44,8 +44,9 @@ class SmsRefAndRateCommandTest {
         User customer = new User();
         customer.setId(42L);
         customer.setPhone("8801722222222");
+        customer.setSubscriberId("tel:8801722222222");
         customer.setRole(Role.LANDLORD);
-        when(users.findByPhone("8801722222222")).thenReturn(Optional.of(customer));
+        when(users.findBySubscriberId("tel:8801722222222")).thenReturn(Optional.of(customer));
         when(sms.send(anyString(), anyString(), any())).thenReturn(true);
 
         RateCommand rate = new RateCommand(workflow);
@@ -54,6 +55,6 @@ class SmsRefAndRateCommandTest {
 
         service.handle(new SmsReceive("APP", "tel:8801722222222", "bari360 rate 7 5", "r2"));
         verify(workflow).rateJob(42L, 7L, 5, null);
-        verify(sms).send(eq("8801722222222"), contains("5/5"), eq(SmsKind.REPLY));
+        verify(sms).send(eq("tel:8801722222222"), contains("5/5"), eq(SmsKind.REPLY));
     }
 }

@@ -17,6 +17,7 @@ import org.springframework.web.client.RestClient;
 
 /** RestClient implementation. Success is decided by statusCode (S1000), never by HTTP 200. Never logs the body (it holds the password). */
 @Component
+@org.springframework.context.annotation.Primary
 public class ApplinkClientImpl implements ApplinkClient {
 
     private static final Logger log = LoggerFactory.getLogger(ApplinkClientImpl.class);
@@ -112,7 +113,7 @@ public class ApplinkClientImpl implements ApplinkClient {
                     ApplinkClientImpl::transport);
             String code = r == null || r.statusCode() == null ? FAILED : r.statusCode();
             log.info("otp/verify status={}", code);
-            return new OtpVerifyResult(code, r == null ? null : r.subscriptionStatus());
+            return new OtpVerifyResult(code, r == null ? null : r.subscriptionStatus(), r == null ? null : r.subscriberId());
         } catch (Exception e) {
             log.warn("otp/verify failed: {}", e.getClass().getSimpleName());
             return new OtpVerifyResult(FAILED, null);

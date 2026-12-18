@@ -36,6 +36,7 @@
                 <a th:if="${me != null and (me.role().name() == 'ADMIN' or me.role().name() == 'INSPECTOR')}" href="/admin" th:classappend="${active == 'admin'} ? 'is-active'">Admin</a>
             </nav>
             <div class="b-topbar__end">
+                <th:block th:if="${me != null}"><th:block th:replace="~{fragments/bell :: bell}"></th:block></th:block>
                 <a th:if="${me == null}" class="btn btn-outline-primary btn-sm" href="/login">Sign in</a>
                 <form th:if="${me != null}" th:action="@{/logout}" method="post" class="m-0">
                     <button class="btn btn-outline-primary btn-sm">Sign out</button>
@@ -53,6 +54,7 @@
             <a th:if="${me != null}" href="/jobs" th:classappend="${active == 'jobs'} ? 'is-active'"><i class="bi bi-briefcase"></i>Jobs</a>
             <a th:if="${me != null and me.role().name() == 'TECHNICIAN'}" href="/technician/profile" th:classappend="${active == 'profile'} ? 'is-active'"><i class="bi bi-wallet2"></i>Payout details</a>
             <a th:if="${me != null and me.role().name() == 'LANDLORD'}" href="/plan" th:classappend="${active == 'plan'} ? 'is-active'"><i class="bi bi-credit-card"></i>Plan</a>
+            <a th:if="${me != null}" href="/notifications" th:classappend="${active == 'notifications'} ? 'is-active'"><i class="bi bi-bell"></i>Notifications</a>
             <a href="/find" th:classappend="${active == 'find'} ? 'is-active'"><i class="bi bi-search"></i>Find an address</a>
             <a href="/technicians" th:classappend="${active == 'technicians'} ? 'is-active'"><i class="bi bi-tools"></i>Technicians</a>
             <a th:if="${me != null and (me.role().name() == 'ADMIN' or me.role().name() == 'INSPECTOR')}" href="/admin" th:classappend="${active == 'admin'} ? 'is-active'"><i class="bi bi-shield-check"></i>Admin</a>
@@ -98,6 +100,7 @@
                 <a href="/technicians">Directory</a>
             </nav>
             <div class="b-topbar__end">
+                <th:block th:if="${me != null}"><th:block th:replace="~{fragments/bell :: bell}"></th:block></th:block>
                 <form th:action="@{/logout}" method="post" class="m-0">
                     <button class="btn btn-outline-primary btn-sm">Sign out</button>
                 </form>
@@ -114,6 +117,7 @@
             <a th:if="${me != null and me.role().name() == 'ADMIN'}" href="/admin/disputes" th:classappend="${active == 'disputes'} ? 'is-active'"><i class="bi bi-flag"></i>Disputes</a>
             <a th:if="${me != null and me.role().name() == 'ADMIN'}" href="/admin/payouts" th:classappend="${active == 'payouts'} ? 'is-active'"><i class="bi bi-send-check"></i>Payouts due</a>
             <a th:if="${me != null and me.role().name() == 'INSPECTOR'}" href="/inspector" th:classappend="${active == 'inspections'} ? 'is-active'"><i class="bi bi-clipboard-check"></i>Inspections</a>
+            <a th:if="${me != null}" href="/notifications" th:classappend="${active == 'notifications'} ? 'is-active'"><i class="bi bi-bell"></i>Notifications</a>
             <a href="/technicians"><i class="bi bi-tools"></i>Public directory</a>
             <a href="/"><i class="bi bi-house-door"></i>Home</a>
         </nav>

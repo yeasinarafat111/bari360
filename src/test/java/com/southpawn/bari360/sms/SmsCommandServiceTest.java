@@ -19,6 +19,8 @@ import org.junit.jupiter.api.Test;
 class SmsCommandServiceTest {
 
     static final String PHONE = "8801712345678";
+    /** Applink masks numbers: the sender is an opaque address and is matched on it, never on the phone. */
+    static final String ADDRESS = "tel:Zm9vYmFy+/=:banglalink";
 
     UserRepository users = mock(UserRepository.class);
     SmsSender sms = mock(SmsSender.class);
@@ -40,14 +42,15 @@ class SmsCommandServiceTest {
         var u = new User();
         u.setId(1L);
         u.setPhone(PHONE);
+        u.setSubscriberId(ADDRESS);
         u.setRole(Role.LANDLORD);
-        when(users.findByPhone(PHONE)).thenReturn(Optional.of(u));
+        when(users.findBySubscriberId(ADDRESS)).thenReturn(Optional.of(u));
         when(sms.send(anyString(), anyString(), any())).thenReturn(true);
         return u;
     }
 
     SmsReceive mo(String text, String requestId) {
-        return new SmsReceive("APP_TEST", "tel:" + PHONE, text, requestId);
+        return new SmsReceive("APP_TEST", ADDRESS, text, requestId);
     }
 
     @Test
@@ -56,8 +59,8 @@ class SmsCommandServiceTest {
         service.handle(mo("bari360 code", "1"));
         service.handle(mo("  BARI360    Rent  ", "2"));
         service.handle(mo("Code", "3"));
-        verify(sms, times(2)).send(PHONE, "CODE-REPLY", SmsKind.REPLY);
-        verify(sms).send(PHONE, "RENT-REPLY", SmsKind.REPLY);
+        verify(sms, times(2)).send(ADDRESS, "CODE-REPLY", SmsKind.REPLY);
+        verify(sms).send(ADDRESS, "RENT-REPLY", SmsKind.REPLY);
     }
 
     @Test
@@ -67,15 +70,15 @@ class SmsCommandServiceTest {
         service.handle(mo("bari360", "2"));
         service.handle(mo("what is my balance", "3"));
         service.handle(mo(null, "4"));
-        verify(sms, times(4)).send(PHONE, "HELP-REPLY", SmsKind.REPLY);
+        verify(sms, times(4)).send(ADDRESS, "HELP-REPLY", SmsKind.REPLY);
     }
 
     @Test
     void anUnknownSenderIsToldToSignUpAndGetsNoData() {
-        when(users.findByPhone(PHONE)).thenReturn(Optional.empty());
+        when(users.findBySubscriberId(ADDRESS)).thenReturn(Optional.empty());
         when(sms.send(anyString(), anyString(), any())).thenReturn(true);
         service.handle(mo("bari360 code", "1"));
-        verify(sms).send(PHONE, "Sign up at https://bari360.example to use Bari360.", SmsKind.REPLY);
+        verify(sms).send(ADDRESS, "Sign up at https://bari360.example to use Bari360.", SmsKind.REPLY);
         verify(code, never()).reply(org.mockito.ArgumentMatchers.any());
         verify(rent, never()).reply(org.mockito.ArgumentMatchers.any());
     }
@@ -91,7 +94,7 @@ class SmsCommandServiceTest {
     @Test
     void aMissingOrBadSenderIsIgnored() {
         service.handle(new SmsReceive("APP_TEST", null, "bari360 code", "1"));
-        service.handle(new SmsReceive("APP_TEST", "tel:abc", "bari360 code", "2"));
+        service.handle(new SmsReceive("APP_TEST", "<bad address>", "bari360 code", "2"));
         verifyNoInteractions(sms, users);
     }
 
@@ -99,7 +102,7 @@ class SmsCommandServiceTest {
     void neverEchoesWhatThePersonSent() {
         known();
         service.handle(mo("bari360 <script>alert(1)</script>", "1"));
-        verify(sms).send(PHONE, "HELP-REPLY", SmsKind.REPLY);
+        verify(sms).send(ADDRESS, "HELP-REPLY", SmsKind.REPLY);
     }
 
     @Test
@@ -134,17 +137,17 @@ class SmsCommandServiceTest {
         when(stop.openToUnknown()).thenReturn(true);
         when(stop.reply(org.mockito.ArgumentMatchers.any())).thenReturn("STOPPED");
         var svc = new SmsCommandService(users, List.of(stop, help), sms, new RecentRequests(), "https://bari360.example");
-        when(users.findByPhone(PHONE)).thenReturn(Optional.empty());
+        when(users.findBySubscriberId(ADDRESS)).thenReturn(Optional.empty());
         when(sms.send(anyString(), anyString(), any())).thenReturn(true);
 
         svc.handle(mo("bari360 stop", "1"));
         svc.handle(mo("OFF", "2"));
-        verify(sms, times(2)).send(PHONE, "STOPPED", SmsKind.REPLY);
+        verify(sms, times(2)).send(ADDRESS, "STOPPED", SmsKind.REPLY);
         var sender = org.mockito.ArgumentCaptor.forClass(User.class);
         verify(stop, times(2)).reply(sender.capture());
-        assertEquals(PHONE, sender.getValue().getPhone());
+        assertEquals(ADDRESS, sender.getValue().getSubscriberId());
 
         svc.handle(mo("bari360 help", "3")); // everything else still gets the sign-up prompt
-        verify(sms).send(PHONE, "Sign up at https://bari360.example to use Bari360.", SmsKind.REPLY);
+        verify(sms).send(ADDRESS, "Sign up at https://bari360.example to use Bari360.", SmsKind.REPLY);
     }
 }

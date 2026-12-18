@@ -26,7 +26,7 @@ public class StartCommand implements SmsCommand {
 
     @Override
     public String reply(User sender) {
-        preferences.optIn(sender.getPhone());
+        preferences.optIn(sender.smsAddress());
         return MessageTemplates.optedIn();
     }
 }

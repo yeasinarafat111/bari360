@@ -5,7 +5,7 @@
 <th:block th:replace="~{fragments/layout :: navbar('technicians')}"></th:block>
 <main class="b-page">
     <th:block th:replace="~{fragments/page-header :: header('Technicians', 'Verified help for your building.', ~{::applyAction})}">
-        <a th:fragment="applyAction" class="btn btn-outline-primary btn-sm" href="/technicians/apply"><i class="bi bi-person-plus"></i>Apply as technician</a>
+        <a th:fragment="applyAction" class="btn btn-outline-primary btn-sm" href="/login?role=technician&amp;next=/technicians/apply"><i class="bi bi-tools"></i>Become a technician</a>
     </th:block>
     <form method="get" action="/technicians" class="b-card mb-4">
         <div class="row g-3">

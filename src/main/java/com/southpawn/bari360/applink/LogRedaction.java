@@ -4,11 +4,9 @@ package com.southpawn.bari360.applink;
 public final class LogRedaction {
     private LogRedaction() {}
 
-    /** "tel:8801712345678" -> "***678". */
+    /** "tel:8801712345678" -> "***678"; a masked subscriber id -> "sub#a1b2c3". */
     public static String msisdn(String address) {
-        if (address == null || address.isBlank()) return "unknown";
-        String digits = address.replaceAll("\\D", "");
-        return digits.length() < 3 ? "***" : "***" + digits.substring(digits.length() - 3);
+        return com.southpawn.bari360.auth.SubscriberIds.mask(address);
     }
 
     /** Keeps only plain characters, so untrusted text cannot forge log lines, and caps the length. */

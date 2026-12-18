@@ -22,21 +22,22 @@ class UnsubCommandTest {
         var u = new User();
         u.setId(id);
         u.setPhone(PHONE);
+        u.setSubscriberId(PHONE);
         u.setRole(role);
         return u;
     }
 
     @Test
     void aLandlordGetsTextsOffAndThePlanUnsubscribed() {
-        when(plans.stopPlan(1L, PHONE)).thenReturn(StopResult.STOPPED);
+        when(plans.stopPlan(1L)).thenReturn(StopResult.STOPPED);
         assertEquals(MessageTemplates.planStoppedAndOptedOut(), unsub.reply(user(1L, Role.LANDLORD)));
         verify(prefs).optOut(PHONE);
-        verify(plans).stopPlan(1L, PHONE);
+        verify(plans).stopPlan(1L);
     }
 
     @Test
     void ifApplinkFailsTheTextsAreStillOffAndTheReplySaysToTryAgain() {
-        when(plans.stopPlan(1L, PHONE)).thenReturn(StopResult.FAILED);
+        when(plans.stopPlan(1L)).thenReturn(StopResult.FAILED);
         assertEquals(MessageTemplates.planStopFailed(), unsub.reply(user(1L, Role.LANDLORD)));
         verify(prefs).optOut(PHONE);
     }

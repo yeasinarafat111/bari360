@@ -21,12 +21,25 @@ public class SubscriptionReconciler {
 
     private final SubscriptionRepository subscriptions;
     private final ApplinkClient applink;
+    private final org.springframework.beans.factory.ObjectProvider<ApplinkClient> alertsClient;
     private final Clock clock;
 
-    public SubscriptionReconciler(SubscriptionRepository subscriptions, ApplinkClient applink, Clock clock) {
+    @org.springframework.beans.factory.annotation.Autowired
+    public SubscriptionReconciler(SubscriptionRepository subscriptions, ApplinkClient applink,
+                                  @org.springframework.beans.factory.annotation.Qualifier("alertsApplinkClient")
+                                  org.springframework.beans.factory.ObjectProvider<ApplinkClient> alertsClient, Clock clock) {
         this.subscriptions = subscriptions;
         this.applink = applink;
+        this.alertsClient = alertsClient;
         this.clock = clock;
+    }
+
+    public SubscriptionReconciler(SubscriptionRepository subscriptions, ApplinkClient applink, Clock clock) {
+        this(subscriptions, applink, new org.springframework.beans.factory.ObjectProvider<>() {
+            @Override public ApplinkClient getObject() { return null; }
+            @Override public ApplinkClient getIfAvailable() { return null; }
+            @Override public ApplinkClient getIfUnique() { return null; }
+        }, clock);
     }
 
     @Scheduled(fixedRateString = "PT6H", initialDelayString = "PT10M")
@@ -40,7 +53,9 @@ public class SubscriptionReconciler {
         int confirmed = 0;
         for (var sub : subscriptions.findByStatusIn(WATCHED)) {
             if (sub.getSubscriberId() == null) continue;
-            String status = applink.getSubscriberChargingInfo(sub.getSubscriberId());
+            ApplinkClient client = "ALERTS".equals(sub.getAppKey()) ? alertsClient.getIfAvailable() : applink;
+            if (client == null) continue;
+            String status = client.getSubscriberChargingInfo(sub.getSubscriberId());
             if (status == null) continue; // Applink unreachable: keep what we have, try again next run
             var now = clock.instant();
             if (!status.equals(sub.getStatus())) {

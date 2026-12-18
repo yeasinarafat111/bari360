@@ -23,24 +23,25 @@ class SubscriptionServiceTest {
 
     SubscriptionRepository repo = mock(SubscriptionRepository.class);
     ApplinkClient applink = mock(ApplinkClient.class);
-    SmsSender sms = mock(SmsSender.class);
+    com.southpawn.bari360.notify.Notifier sms = mock(com.southpawn.bari360.notify.Notifier.class);
+    com.southpawn.bari360.auth.UserRepository users = mock(com.southpawn.bari360.auth.UserRepository.class);
     SubscriptionService service = serviceAt(NOW);
     Subscription row;
 
     SubscriptionService serviceAt(Instant now) {
-        return new SubscriptionService(repo, applink, sms, Clock.fixed(now, ZoneOffset.UTC));
+        return new SubscriptionService(repo, applink, sms, users, Clock.fixed(now, ZoneOffset.UTC));
     }
 
     @BeforeEach
     void emptyRepo() {
         when(repo.findById(ID)).thenAnswer(i -> Optional.ofNullable(row));
         when(repo.save(any(Subscription.class))).thenAnswer(i -> row = i.getArgument(0));
-        when(sms.send(anyString(), anyString())).thenReturn(true);
-        when(sms.send(anyString(), anyString(), any())).thenReturn(true);
+        when(sms.notify(anyString(), anyString())).thenReturn(true);
     }
 
     Subscription pending(Instant requestedAt) {
         var s = new Subscription();
+        s.setSubscriberId(PHONE);
         s.setLandlordId(ID);
         s.setOtpReferenceNo("REF1");
         s.setOtpRequestedAt(requestedAt);
@@ -105,12 +106,13 @@ class SubscriptionServiceTest {
     @Test
     void successActivatesTextsAndClearsTheOtp() {
         pending(NOW.minusSeconds(30));
-        when(applink.verifyOtp("REF1", "123456")).thenReturn(new OtpVerifyResult("S1000", "REGISTERED"));
+        when(applink.verifyOtp("REF1", "123456")).thenReturn(new OtpVerifyResult("S1000", "REGISTERED", "tel:Zm9v+/=:banglalink"));
 
         assertEquals(VerifyResult.ACTIVATED, service.verifyOtp(ID, PHONE, "123456"));
+        assertEquals("tel:Zm9v+/=:banglalink", row.getSubscriberId()); // the opaque id, stored exactly as given
         assertEquals("REGISTERED", row.getStatus());
         assertNull(row.getOtpReferenceNo());
-        verify(sms).send(PHONE, "Your Bari360 landlord plan is active.");
+        verify(sms).notify(PHONE, "Your Bari360 landlord plan is active.", "/plan");
         assertEquals(NOW, row.getLastConfirmedAt());
     }
 
@@ -212,7 +214,7 @@ class SubscriptionServiceTest {
         pending(NOW.minusSeconds(30)).setStatus("REGISTERED");
         when(applink.unsubscribe(PHONE)).thenReturn(new SubscriptionActionResult("S1000", "UNREGISTERED."));
 
-        assertEquals(SubscriptionService.StopResult.STOPPED, service.stopPlan(ID, PHONE));
+        assertEquals(SubscriptionService.StopResult.STOPPED, service.stopPlan(ID));
         assertEquals("UNREGISTERED", row.getStatus());
         assertEquals(NOW, row.getStatusUpdatedAt());
         assertEquals(NOW, row.getLastConfirmedAt());
@@ -220,20 +222,19 @@ class SubscriptionServiceTest {
     }
 
     @Test
-    void stopPlanWorksWithoutAnyLocalRowAndStillGoesByApplinksAnswer() {
-        row = null;
-        when(applink.unsubscribe(PHONE)).thenReturn(new SubscriptionActionResult("S1000", "UNREGISTERED"));
-        assertEquals(SubscriptionService.StopResult.STOPPED, service.stopPlan(ID, PHONE));
-        assertEquals("UNREGISTERED", row.getStatus());
+    void stopPlanWithoutABindingDoesNothing() {
+        row = null; // never bound: there is no subscriberId to unsubscribe, so nothing is sent to Applink
+        assertEquals(SubscriptionService.StopResult.FAILED, service.stopPlan(ID));
+        verifyNoInteractions(applink);
     }
 
     @Test
     void aFailedOrUnconfirmedUnsubscribeLeavesTheMirrorAlone() {
         pending(NOW.minusSeconds(30)).setStatus("REGISTERED");
         when(applink.unsubscribe(PHONE)).thenReturn(new SubscriptionActionResult("E_CLIENT", null));
-        assertEquals(SubscriptionService.StopResult.FAILED, service.stopPlan(ID, PHONE));
+        assertEquals(SubscriptionService.StopResult.FAILED, service.stopPlan(ID));
         when(applink.unsubscribe(PHONE)).thenReturn(new SubscriptionActionResult("S1000", "REGISTERED"));
-        assertEquals(SubscriptionService.StopResult.FAILED, service.stopPlan(ID, PHONE));
+        assertEquals(SubscriptionService.StopResult.FAILED, service.stopPlan(ID));
         assertEquals("REGISTERED", row.getStatus());
     }
 
@@ -242,7 +243,7 @@ class SubscriptionServiceTest {
         pending(NOW.minusSeconds(30)).setStatus("REGISTERED");
         when(applink.unsubscribe(PHONE)).thenReturn(new SubscriptionActionResult("S1000", "UNREGISTERED"));
         service.stopPlanAndConfirm(ID, PHONE);
-        verify(sms).send(PHONE, MessageTemplates.planStopped(), SmsKind.REPLY);
+        verify(sms).notify(PHONE, MessageTemplates.planStopped(), "/plan");
 
         reset(sms);
         when(applink.unsubscribe(PHONE)).thenReturn(new SubscriptionActionResult("E1313", null));
