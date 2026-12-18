@@ -17,9 +17,9 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** Starts the real prod profile (against in-memory H2 instead of PostgreSQL) and checks dev-only pieces are gone. */
 @SpringBootTest(properties = {
-        "DB_URL=jdbc:h2:mem:prodtest;DB_CLOSE_DELAY=-1", "DB_USER=sa", "DB_PASSWORD=",
+        "DB_URL=jdbc:h2:mem:prodtest;DB_CLOSE_DELAY=-1", "DB_USER=sa", "DB_PASSWORD=x",
         "APPLINK_APP_ID=APP_TEST", "APPLINK_PASSWORD=test-password", "APPLINK_BASE_URL=http://127.0.0.1:1",
-        "APP_URL=https://bari360.example"})
+        "APP_BASE_URL=https://bari360.example"})
 @ActiveProfiles("prod")
 @AutoConfigureMockMvc
 class ProdProfileTest {

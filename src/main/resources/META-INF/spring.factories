@@ -1,0 +1,1 @@
+org.springframework.boot.env.EnvironmentPostProcessor=com.southpawn.bari360.config.ProdEnvironmentValidator

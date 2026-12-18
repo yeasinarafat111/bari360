@@ -24,6 +24,11 @@ public class PlanController {
         this.currentUser = currentUser;
     }
 
+    @ModelAttribute("consentText")
+    String consentText() {
+        return SubscriptionService.CONSENT_TEXT;
+    }
+
     @GetMapping("/plan")
     public String plan(HttpSession s, Model model) {
         var u = currentUser.get(s, Role.LANDLORD);
@@ -33,13 +38,14 @@ public class PlanController {
     }
 
     @PostMapping("/plan/start")
-    public String start(HttpSession s, RedirectAttributes flash) {
+    public String start(@RequestParam(defaultValue = "false") boolean consent, HttpSession s, RedirectAttributes flash) {
         var u = currentUser.get(s, Role.LANDLORD);
         if (u.isEmpty()) return "redirect:/login";
-        switch (plans.startPlan(u.get().id(), u.get().phone())) {
+        switch (plans.startPlan(u.get().id(), u.get().phone(), consent)) {
             case OTP_SENT -> flash.addFlashAttribute("toastOk", "We sent a code to your phone.");
             case ALREADY_ACTIVE -> flash.addFlashAttribute("toastOk", "Your plan is already active.");
             case TOO_SOON -> flash.addFlashAttribute("toastError", "Please wait a minute before asking for another code.");
+            case CONSENT_REQUIRED -> flash.addFlashAttribute("toastError", "Tick the box to agree to the daily charge, then try again.");
             case FAILED -> flash.addFlashAttribute("toastError", "We could not send the code. Please try again.");
         }
         return "redirect:/plan";

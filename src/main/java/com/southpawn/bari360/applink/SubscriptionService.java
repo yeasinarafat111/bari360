@@ -3,6 +3,7 @@ package com.southpawn.bari360.applink;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Optional;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -22,29 +23,31 @@ public class SubscriptionService {
     static final Duration RESEND_GAP = Duration.ofSeconds(60);
     static final int MAX_ATTEMPTS = 5;
     static final Set<String> USABLE = Set.of("REGISTERED", "TRIAL");
+    /** The wording shown next to the checkbox; stored with the consent as evidence. */
+    public static final String CONSENT_TEXT = "I agree to be charged BDT 3 per day from my mobile balance";
+    static final ZoneId DHAKA = ZoneId.of("Asia/Dhaka");
     private static final Logger log = LoggerFactory.getLogger(SubscriptionService.class);
 
-    public enum StartResult { OTP_SENT, ALREADY_ACTIVE, TOO_SOON, FAILED }
+    public enum StartResult { OTP_SENT, ALREADY_ACTIVE, TOO_SOON, CONSENT_REQUIRED, FAILED }
 
     public enum VerifyResult { ACTIVATED, PENDING, WRONG_OTP, TOO_MANY_ATTEMPTS, EXPIRED, FAILED }
 
     private final SubscriptionRepository subscriptions;
     private final ApplinkClient applink;
     private final SmsSender sms;
-    private final PlanAccessService access;
     private final Clock clock;
 
     public SubscriptionService(SubscriptionRepository subscriptions, ApplinkClient applink, SmsSender sms,
-                               PlanAccessService access, Clock clock) {
+                               Clock clock) {
         this.subscriptions = subscriptions;
         this.applink = applink;
         this.sms = sms;
-        this.access = access;
         this.clock = clock;
     }
 
     @Transactional
-    public StartResult startPlan(Long landlordId, String phone) {
+    public StartResult startPlan(Long landlordId, String phone, boolean consent) {
+        if (!consent) return StartResult.CONSENT_REQUIRED; // no OTP request without the tick
         var sub = subscriptions.findById(landlordId).orElseGet(() -> blank(landlordId, phone));
         if (usable(sub.getStatus())) return StartResult.ALREADY_ACTIVE;
         Instant now = clock.instant();
@@ -55,6 +58,9 @@ public class SubscriptionService {
         if (!otp.ok()) return StartResult.FAILED;
 
         sub.setSubscriberId(phone);
+        sub.setConsentText(CONSENT_TEXT);
+        sub.setConsentAt(now.atZone(DHAKA).toLocalDateTime());
+        sub.setConsentPhone(phone);
         sub.setOtpReferenceNo(otp.referenceNo());
         sub.setOtpRequestedAt(now);
         sub.setOtpAttempts(0);
@@ -115,9 +121,9 @@ public class SubscriptionService {
         String status = reportedStatus == null || reportedStatus.isBlank() ? "REGISTERED" : reportedStatus;
         sub.setStatus(status);
         sub.setStatusUpdatedAt(clock.instant());
+        sub.setLastConfirmedAt(clock.instant());
         clearOtp(sub);
         subscriptions.save(sub);
-        access.invalidate(phone);
         if (!usable(status)) return VerifyResult.PENDING; // e.g. INITIAL: wait for the notification
         if (!sms.send(phone, MessageTemplates.planActive())) log.warn("plan-active SMS was not accepted");
         return VerifyResult.ACTIVATED;

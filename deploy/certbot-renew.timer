@@ -1,0 +1,10 @@
+[Unit]
+Description=Run certbot renew twice a day (IP certificates last about 6 days)
+
+[Timer]
+OnCalendar=*-*-* 00,12:00:00
+RandomizedDelaySec=900
+Persistent=true
+
+[Install]
+WantedBy=timers.target

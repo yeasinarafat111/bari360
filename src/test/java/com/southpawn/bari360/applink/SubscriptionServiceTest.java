@@ -24,12 +24,11 @@ class SubscriptionServiceTest {
     SubscriptionRepository repo = mock(SubscriptionRepository.class);
     ApplinkClient applink = mock(ApplinkClient.class);
     SmsSender sms = mock(SmsSender.class);
-    PlanAccessService access = mock(PlanAccessService.class);
     SubscriptionService service = serviceAt(NOW);
     Subscription row;
 
     SubscriptionService serviceAt(Instant now) {
-        return new SubscriptionService(repo, applink, sms, access, Clock.fixed(now, ZoneOffset.UTC));
+        return new SubscriptionService(repo, applink, sms, Clock.fixed(now, ZoneOffset.UTC));
     }
 
     @BeforeEach
@@ -52,27 +51,43 @@ class SubscriptionServiceTest {
     @Test
     void startRequestsAnOtpAndKeepsTheReferenceServerSide() {
         when(applink.requestOtp(PHONE)).thenReturn(new OtpRequestResult("S1000", "REF1"));
-        assertEquals(StartResult.OTP_SENT, service.startPlan(ID, PHONE));
+        assertEquals(StartResult.OTP_SENT, service.startPlan(ID, PHONE, true));
         assertEquals("REF1", row.getOtpReferenceNo());
         assertEquals(NOW, row.getOtpRequestedAt());
         assertEquals(0, row.getOtpAttempts());
     }
 
     @Test
+    void startWithoutConsentNeverRequestsAnOtpAndStoresNothing() {
+        assertEquals(StartResult.CONSENT_REQUIRED, service.startPlan(ID, PHONE, false));
+        verify(applink, never()).requestOtp(anyString());
+        verify(repo, never()).save(any());
+    }
+
+    @Test
+    void startStoresTheConsentEvidenceInDhakaTime() {
+        when(applink.requestOtp(PHONE)).thenReturn(new OtpRequestResult("S1000", "REF1"));
+        service.startPlan(ID, PHONE, true);
+        assertEquals("I agree to be charged BDT 3 per day from my mobile balance", row.getConsentText());
+        assertEquals(PHONE, row.getConsentPhone());
+        assertEquals(java.time.LocalDateTime.of(2026, 12, 15, 16, 0), row.getConsentAt()); // 10:00Z = 16:00 Dhaka
+    }
+
+    @Test
     void startFailureLeavesNothingPending() {
         when(applink.requestOtp(PHONE)).thenReturn(new OtpRequestResult("E1603", null));
-        assertEquals(StartResult.FAILED, service.startPlan(ID, PHONE));
+        assertEquals(StartResult.FAILED, service.startPlan(ID, PHONE, true));
         verify(repo, never()).save(any(Subscription.class));
     }
 
     @Test
     void startIsRefusedWhileAFreshOtpIsPendingAndWhenAlreadyActive() {
         pending(NOW.minusSeconds(10));
-        assertEquals(StartResult.TOO_SOON, service.startPlan(ID, PHONE));
+        assertEquals(StartResult.TOO_SOON, service.startPlan(ID, PHONE, true));
         verify(applink, never()).requestOtp(anyString());
 
         row.setStatus("REGISTERED");
-        assertEquals(StartResult.ALREADY_ACTIVE, service.startPlan(ID, PHONE));
+        assertEquals(StartResult.ALREADY_ACTIVE, service.startPlan(ID, PHONE, true));
         verify(applink, never()).requestOtp(anyString());
     }
 
@@ -80,7 +95,7 @@ class SubscriptionServiceTest {
     void startAgainIsAllowedAfterTheResendGap() {
         pending(NOW.minus(Duration.ofSeconds(61)));
         when(applink.requestOtp(PHONE)).thenReturn(new OtpRequestResult("S1000", "REF2"));
-        assertEquals(StartResult.OTP_SENT, service.startPlan(ID, PHONE));
+        assertEquals(StartResult.OTP_SENT, service.startPlan(ID, PHONE, true));
         assertEquals("REF2", row.getOtpReferenceNo());
     }
 
@@ -95,7 +110,7 @@ class SubscriptionServiceTest {
         assertEquals("REGISTERED", row.getStatus());
         assertNull(row.getOtpReferenceNo());
         verify(sms).send(PHONE, "Your Bari360 landlord plan is active.");
-        verify(access).invalidate(PHONE);
+        assertEquals(NOW, row.getLastConfirmedAt());
     }
 
     @Test

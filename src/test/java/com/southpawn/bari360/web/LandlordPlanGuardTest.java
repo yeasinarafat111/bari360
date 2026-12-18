@@ -33,7 +33,7 @@ class LandlordPlanGuardTest {
     @Test
     void activePlanPassesThrough() throws Exception {
         signedInAs(LANDLORD);
-        when(access.accessFor(1L, "8801712345678")).thenReturn(Access.ALLOWED);
+        when(access.accessFor(1L)).thenReturn(Access.ALLOWED);
         assertTrue(guard(true).preHandle(request, response, new Object()));
         assertNull(response.getRedirectedUrl());
     }
@@ -41,7 +41,7 @@ class LandlordPlanGuardTest {
     @Test
     void noPlanRedirectsToPlanPage() throws Exception {
         signedInAs(LANDLORD);
-        when(access.accessFor(1L, "8801712345678")).thenReturn(Access.NEEDS_PLAN);
+        when(access.accessFor(1L)).thenReturn(Access.NEEDS_PLAN);
         assertFalse(guard(true).preHandle(request, response, new Object()));
         assertEquals("/plan", response.getRedirectedUrl());
     }
@@ -49,7 +49,7 @@ class LandlordPlanGuardTest {
     @Test
     void lowBalanceRedirectsToTopUpPage() throws Exception {
         signedInAs(LANDLORD);
-        when(access.accessFor(1L, "8801712345678")).thenReturn(Access.BLOCKED);
+        when(access.accessFor(1L)).thenReturn(Access.BLOCKED);
         assertFalse(guard(true).preHandle(request, response, new Object()));
         assertEquals("/plan/blocked", response.getRedirectedUrl());
     }

@@ -21,14 +21,11 @@ public class SubscriptionNotificationService {
 
     private final SubscriptionRepository subscriptions;
     private final UserRepository users;
-    private final PlanAccessService access;
     private final Clock clock;
 
-    public SubscriptionNotificationService(SubscriptionRepository subscriptions, UserRepository users,
-                                           PlanAccessService access, Clock clock) {
+    public SubscriptionNotificationService(SubscriptionRepository subscriptions, UserRepository users, Clock clock) {
         this.subscriptions = subscriptions;
         this.users = users;
-        this.access = access;
         this.clock = clock;
     }
 
@@ -51,9 +48,9 @@ public class SubscriptionNotificationService {
         sub.setSubscriberId(phone);
         sub.setStatus(n.status());
         sub.setStatusUpdatedAt(at);
+        sub.setLastConfirmedAt(clock.instant());
         if ("REGISTERED".equals(n.status())) sub.setLastChargedAt(at);
         subscriptions.save(sub);
-        access.invalidate(phone);
         return true;
     }
 
