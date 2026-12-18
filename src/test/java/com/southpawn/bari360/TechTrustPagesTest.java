@@ -59,7 +59,7 @@ class TechTrustPagesTest {
 
     @Test
     void onboardingFlowAndEvidenceAuthorisation() throws Exception {
-        User applicant = saveUser("8801999000010", "New Tech", Role.TENANT);
+        User applicant = saveUser("8801999000010", "New Tech", Role.TECHNICIAN);
         User outsider = saveUser("8801999000011", "Outsider", Role.TENANT);
         User admin = saveUser("8801999000012", "Admin User", Role.ADMIN);
 

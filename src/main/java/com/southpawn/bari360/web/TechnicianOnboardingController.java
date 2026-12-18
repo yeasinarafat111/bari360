@@ -2,6 +2,8 @@ package com.southpawn.bari360.web;
 
 import com.southpawn.bari360.technician.TechnicianOnboardingService;
 import com.southpawn.bari360.technician.TechnicianViews;
+import com.southpawn.bari360.auth.Role;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.util.List;
 import org.springframework.stereotype.Controller;
@@ -12,6 +14,14 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class TechnicianOnboardingController {
+    private static final String LOGIN = "redirect:/login?role=technician&next=/technicians/apply";
+
+    /** Tenants and landlords cannot apply: they get a page that says so and offers to switch accounts. */
+    private static String notTechnician(HttpServletResponse response) {
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        return "technicians/needs-technician";
+    }
+
     private final TechnicianOnboardingService onboarding;
     private final CurrentUser currentUser;
 
@@ -21,9 +31,10 @@ public class TechnicianOnboardingController {
     }
 
     @GetMapping("/technicians/apply")
-    public String form(HttpSession session, Model model) {
+    public String form(HttpSession session, Model model, HttpServletResponse response) {
         var u = currentUser.get(session);
-        if (u.isEmpty()) return "redirect:/login";
+        if (u.isEmpty()) return LOGIN;
+        if (u.get().role() != Role.TECHNICIAN) return notTechnician(response);
         model.addAttribute("trades", TechnicianViews.TRADES);
         onboarding.findByUserId(u.get().id()).ifPresent(tech -> {
             model.addAttribute("techApp", tech);
@@ -46,9 +57,11 @@ public class TechnicianOnboardingController {
             @RequestParam(required = false) String ref2Phone,
             HttpSession session,
             Model model,
-            RedirectAttributes flash) {
+            RedirectAttributes flash,
+            HttpServletResponse response) {
         var u = currentUser.get(session);
-        if (u.isEmpty()) return "redirect:/login";
+        if (u.isEmpty()) return LOGIN;
+        if (u.get().role() != Role.TECHNICIAN) return notTechnician(response);
         try {
             onboarding.apply(u.get().id(), new TechnicianOnboardingService.ApplyCommand(
                     trades, area, nidNumber, nidPhoto, selfiePhoto, certificatePhoto,

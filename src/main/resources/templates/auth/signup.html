@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Create account')}"></head>
+<body class="b-body">
+<th:block th:replace="~{fragments/layout :: navbar('account')}"></th:block>
+<main class="b-page b-page--narrow">
+    <th:block th:replace="~{fragments/page-header :: header('Create your account', 'A mobile number and a 6-digit PIN. No SMS code needed.', null)}"></th:block>
+    <div class="b-card">
+        <div th:if="${error}" class="b-notice b-notice--warn mb-4" role="alert" th:text="${error}"></div>
+        <form th:action="@{/signup}" method="post">
+            <input type="hidden" name="next" th:if="${next != null}" th:value="${next}">
+            <fieldset class="mb-4">
+                <legend class="form-label fs-6">I am a</legend>
+                <div class="b-seg">
+                    <input type="radio" name="role" id="roleTenant" value="TENANT" th:checked="${role == 'TENANT'}">
+                    <label for="roleTenant"><i class="bi bi-house-heart"></i>Tenant</label>
+                    <input type="radio" name="role" id="roleLandlord" value="LANDLORD" th:checked="${role == 'LANDLORD'}">
+                    <label for="roleLandlord"><i class="bi bi-key"></i>Landlord</label>
+                    <input type="radio" name="role" id="roleTechnician" value="TECHNICIAN" th:checked="${role == 'TECHNICIAN'}">
+                    <label for="roleTechnician"><i class="bi bi-tools"></i>Technician</label>
+                </div>
+                <div class="form-text mt-2">Landlords confirm their phone once with a code after sign-up. Tenants and technicians do not.</div>
+            </fieldset>
+            <th:block th:replace="~{fragments/form-field :: field('name', 'Your name (optional)', ~{::nameInput}, null, null)}">
+                <input th:fragment="nameInput" class="form-control mb-4" id="name" name="name" autocomplete="name" maxlength="80" th:value="${name}">
+            </th:block>
+            <th:block th:replace="~{fragments/form-field :: field('phone', 'Mobile number', ~{::phoneInput}, 'Shown to landlords and customers so they can trust you.', null)}">
+                <input th:fragment="phoneInput" class="form-control mb-4" id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" th:value="${phone}" required>
+            </th:block>
+            <th:block th:replace="~{fragments/form-field :: field('pin', 'Choose a 6-digit PIN', ~{::pinInput}, 'Remember it: we never show it again.', null)}">
+                <input th:fragment="pinInput" class="form-control b-code-input mb-4" id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required>
+            </th:block>
+            <button class="btn btn-primary w-100" type="submit"><i class="bi bi-person-plus"></i>Create account</button>
+        </form>
+    </div>
+    <p class="text-center mt-4">Already have an account? <a class="btn btn-outline-primary" th:href="@{/login(role=${role},next=${next})}"><i class="bi bi-box-arrow-in-right"></i>Sign in</a></p>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

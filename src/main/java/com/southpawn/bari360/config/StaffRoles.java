@@ -1,7 +1,7 @@
 package com.southpawn.bari360.config;
 
 import com.southpawn.bari360.auth.Role;
-import com.southpawn.bari360.auth.SignInService;
+import com.southpawn.bari360.auth.PhoneNumbers;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.Set;
@@ -29,6 +29,14 @@ public class StaffRoles {
         return new StaffRoles("", "");
     }
 
+    public Set<String> admins() {
+        return admins;
+    }
+
+    public Set<String> inspectors() {
+        return inspectors;
+    }
+
     /** The staff role for this phone, if it is on a list (admin wins). */
     public Optional<Role> roleFor(String phone) {
         if (admins.contains(phone)) return Optional.of(Role.ADMIN);
@@ -39,6 +47,6 @@ public class StaffRoles {
     private static Set<String> parse(String list) {
         if (list == null) return Set.of();
         return Arrays.stream(list.split(",")).map(String::trim).filter(s -> !s.isEmpty())
-                .map(SignInService::normalize).filter(p -> p != null).collect(Collectors.toUnmodifiableSet());
+                .map(PhoneNumbers::normalize).filter(p -> p != null).collect(Collectors.toUnmodifiableSet());
     }
 }
